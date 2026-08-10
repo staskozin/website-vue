@@ -13,6 +13,7 @@
 .document :deep(h2) {
   font-weight: normal;
   margin: 1.1em 0 -0.25em;
+  line-height: 1;
 }
 
 .document :deep(p) {
