@@ -1,6 +1,7 @@
 node_modules
 .nuxt
 .output
+.data
 .git
 npm-debug.log*
 .env
