@@ -1,5 +1,6 @@
 <template>
-  <a
+  <component
+    :is="props.href ? 'a' : 'div'"
     class="project"
     :href="props.href"
   >
@@ -7,12 +8,12 @@
       <slot />
     </ImageResponsive>
     <span class="text">{{ props.text }}</span>
-  </a>
+  </component>
 </template>
 
 <script setup lang="ts">
 const props = defineProps<{
-  href: string
+  href?: string
   text: string
 }>()
 </script>

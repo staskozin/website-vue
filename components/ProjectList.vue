@@ -27,7 +27,7 @@
 
 <script setup lang="ts">
 type Item = {
-  href: string
+  href?: string
   text: string
   src: string
   width: number
@@ -59,7 +59,6 @@ const items: Item[] = [
     rounded: true
   },
   {
-    href: 'https://salon-kartin.ru',
     text: 'Сайт салона картин на\xa0Южной',
     src: '/img/project/salon.jpg',
     width: 550,
@@ -109,7 +108,6 @@ const items: Item[] = [
     numberOfImages: 4
   },
   {
-    href: 'https://gradremont.staskozin.ru',
     text: 'Сайт компании Град Ремонт',
     src: '/img/project/gradremont.jpg',
     width: 550,
@@ -118,7 +116,6 @@ const items: Item[] = [
     perRow: 4
   },
   {
-    href: 'https://3dphoto.staskozin.ru',
     text: 'Сайт фотостудии Превращение',
     src: '/img/project/3dphoto.jpg',
     width: 550,
@@ -127,7 +124,6 @@ const items: Item[] = [
     perRow: 8,
   },
   {
-    href: 'https://cinema.staskozin.ru',
     text: 'Сайт кинотеатра для\xa0курсовой работы',
     src: '/img/project/cinema.jpg',
     width: 552,
