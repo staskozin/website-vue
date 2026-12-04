@@ -80,7 +80,7 @@ useHead({
   margin-top: 0.8em;
 }
 
-.skills li {
+ul.skills li {
   display: inline-block;
   background: linear-gradient(to top, #deecf6, #e8f6ff);
   margin: 0;

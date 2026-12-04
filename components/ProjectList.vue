@@ -1,5 +1,5 @@
 <template>
-  <masonry-wall
+  <MasonryWall
     :items="items"
     :column-width="296"
     :gap="30"
@@ -22,10 +22,12 @@
         />
       </ProjectItem>
     </template>
-  </masonry-wall>
+  </MasonryWall>
 </template>
 
 <script setup lang="ts">
+import { MasonryWall } from '@yeger/vue-masonry-wall'
+
 type Item = {
   href?: string
   text: string
