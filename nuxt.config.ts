@@ -7,4 +7,16 @@ export default defineNuxtConfig({
     typeCheck: true,
   },
   modules: ['@nuxt/image'],
+  hooks: {
+    // Nuxt 4.7 still sets the deprecated Vite option for both client and server.
+    'vite:extendConfig'(config: import('vite').UserConfig) {
+      if (config.css?.devSourcemap === undefined) return;
+
+      const dev = (config.dev ??= {});
+      if (typeof dev.sourcemap !== 'boolean') {
+        dev.sourcemap = { css: config.css.devSourcemap, ...dev.sourcemap };
+      }
+      delete config.css.devSourcemap;
+    },
+  },
 });
