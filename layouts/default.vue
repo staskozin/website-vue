@@ -14,12 +14,12 @@ useHead({
   link: [
     {
       rel: 'icon',
-      href: '/favicon.ico',
+      href: import.meta.dev ? '/favicon.ico?dev' : '/favicon.ico',
       sizes: '32x32'
     },
     {
       rel: 'icon',
-      href: '/icon.png',
+      href: import.meta.dev ? '/icon.png?dev' : '/icon.png',
       sizes: '192x192'
     },
     {
