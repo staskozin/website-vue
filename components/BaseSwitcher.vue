@@ -3,8 +3,8 @@
     <span>{{ props.text }}</span>
     <div class="buttons">
       <label
-        v-for="(option, key) in props.options"
-        :key="option.name"
+        v-for="[key, option] in options"
+        :key="key"
         class="button"
       >
         <input
@@ -23,6 +23,7 @@
 const props = defineProps<SwitcherProps>()
 
 const model = defineModel<T>()
+const options = computed(() => Object.entries<optionState>(props.options))
 
 type SwitcherProps = {
   text: string

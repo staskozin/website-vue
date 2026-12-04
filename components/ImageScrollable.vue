@@ -123,7 +123,10 @@ onMounted(() => {
   }
 
   const handleMouseMove = (e: MouseEvent) => scheduleMove(e.clientX, e.clientY, 10)
-  const handleTouchMove = (e: TouchEvent) => scheduleMove(e.changedTouches[0].clientX, e.changedTouches[0].clientY, 7)
+  const handleTouchMove = (e: TouchEvent) => {
+    const touch = e.changedTouches[0]
+    if (touch) scheduleMove(touch.clientX, touch.clientY, 7)
+  }
 
   const img = new window.Image()
   img.onload = updateBackgroundSize
