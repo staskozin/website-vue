@@ -100,7 +100,8 @@ type BaseInputProps = {
 .input {
   -moz-appearance: textfield;
   appearance: textfield;
-  font-family: 'YsabeauOffice';
+  font-family: inherit;
+  font-stretch: inherit;
   font-size: inherit;
   text-align: right;
   border: 2px solid #89a8b8;

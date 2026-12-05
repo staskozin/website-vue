@@ -1,27 +1,19 @@
 @font-face {
-  font-family: "YsabeauOffice";
-  src: url(/font/YsabeauOffice-Medium.ttf);
-  font-weight: normal;
+  font-family: "IBM Plex Sans";
+  src: url(/font/IBMPlexSans-Variable.ttf) format("truetype");
+  font-style: normal;
+  font-weight: 100 700;
+  font-stretch: 75% 100%;
+  font-display: swap;
 }
 
 @font-face {
-  font-family: "YsabeauOffice";
-  src: url(/font/YsabeauOffice-MediumItalic.ttf);
-  font-weight: normal;
+  font-family: "IBM Plex Sans";
+  src: url(/font/IBMPlexSans-Italic-Variable.ttf) format("truetype");
   font-style: italic;
-}
-
-@font-face {
-  font-family: "YsabeauOffice";
-  src: url(/font/YsabeauOffice-Bold.ttf);
-  font-weight: bold;
-}
-
-@font-face {
-  font-family: "YsabeauOffice";
-  src: url(/font/YsabeauOffice-BoldItalic.ttf);
-  font-weight: bold;
-  font-style: italic;
+  font-weight: 100 700;
+  font-stretch: 75% 100%;
+  font-display: swap;
 }
 
 :root {
@@ -37,7 +29,8 @@ html {
 }
 
 body {
-  font-family: "YsabeauOffice";
+  font-family: "IBM Plex Sans", sans-serif;
+  font-stretch: 90%;
   margin: 0;
   font-size: 24px;
   line-height: 1;
