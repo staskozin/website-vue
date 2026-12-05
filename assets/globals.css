@@ -2,7 +2,7 @@
   font-family: "IBM Plex Sans";
   src: url(/font/IBMPlexSans-Variable.ttf) format("truetype");
   font-style: normal;
-  font-weight: 100 700;
+  font-weight: 100 600;
   font-stretch: 75% 100%;
   font-display: swap;
 }
@@ -11,7 +11,7 @@
   font-family: "IBM Plex Sans";
   src: url(/font/IBMPlexSans-Italic-Variable.ttf) format("truetype");
   font-style: italic;
-  font-weight: 100 700;
+  font-weight: 100 600;
   font-stretch: 75% 100%;
   font-display: swap;
 }
@@ -36,6 +36,21 @@ body {
   line-height: 1;
   color: var(--text-color);
   background-color: var(--background-color);
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+  font-weight: 600;
+}
+
+b,
+strong,
+th {
+  font-weight: 600;
 }
 
 a {

@@ -34,6 +34,12 @@ export const CONTACT_LINKS = [
 export const FOOTER_LINKS = [
   ...CONTACT_LINKS,
   {
+    id: 'design',
+    label: 'Дизайн сайта',
+    url: '/design',
+    internal: true,
+  },
+  {
     id: 'personal-data',
     label: 'Политика обработки персональных данных',
     url: '/personal-data',

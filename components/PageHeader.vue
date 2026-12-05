@@ -33,6 +33,7 @@
     <p v-if="props.subtitle" class="subtitle" v-html="props.subtitle"></p>
 
     <SiteLinks v-else :items="CONTACT_LINKS" />
+    <slot />
   </header>
 </template>
 

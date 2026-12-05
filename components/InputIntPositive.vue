@@ -88,7 +88,7 @@ type BaseInputProps = {
 }
 
 .input-wrap>span:first-child {
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .input::-webkit-outer-spin-button,

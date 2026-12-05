@@ -45,7 +45,7 @@ type optionState = {
 .switcher>span {
   display: block;
   margin-bottom: 0.444444em;
-  font-weight: bold;
+  font-weight: 600;
 }
 
 .buttons {

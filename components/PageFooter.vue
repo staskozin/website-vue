@@ -1,5 +1,5 @@
 <template>
-  <footer class="footer">
+  <footer id="site-footer" class="footer">
     <span>Станислав Козин, 2016–н.в.</span>
     <SiteLinks :items="FOOTER_LINKS" />
   </footer>

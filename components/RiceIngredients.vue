@@ -57,7 +57,7 @@ type IngredientsProps = {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-weight: bold;
+  font-weight: 600;
   margin-bottom: 8px;
 }
 

@@ -1,6 +1,6 @@
 <template>
   <MasonryWall
-    :items="items"
+    :items="visibleItems"
     :column-width="296"
     :gap="30"
     :min-columns="1"
@@ -27,6 +27,8 @@
 
 <script setup lang="ts">
 import { MasonryWall } from '@yeger/vue-masonry-wall'
+
+const props = defineProps<{ limit?: number }>()
 
 type Item = {
   href?: string
@@ -134,4 +136,6 @@ const items: Item[] = [
     rounded: true
   }
 ]
+
+const visibleItems = computed(() => props.limit === undefined ? items : items.slice(0, props.limit))
 </script>
