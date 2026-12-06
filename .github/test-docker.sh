@@ -20,7 +20,7 @@ cleanup() {
 trap cleanup EXIT
 
 address=$(docker port "$container" 3000/tcp)
-for path in / /cv /rice-calculator /consent /personal-data; do
+for path in / /cv /rice-calculator /legal /legal/consent /legal/personal-data /legal/font-license; do
   echo "Checking $path"
   status=$(curl --fail --silent --show-error --max-time 5 \
     --retry 15 --retry-all-errors --retry-delay 1 --retry-max-time 30 \

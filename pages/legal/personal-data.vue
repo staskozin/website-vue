@@ -28,7 +28,7 @@
 
     <p>
       1.4. Политика размещена по&nbsp;адресу
-      <NuxtLink to="/personal-data">https://staskozin.ru/personal-data</NuxtLink>
+      <NuxtLink to="/legal/personal-data">https://staskozin.ru/legal/personal-data</NuxtLink>
       и&nbsp;доступна неограниченному кругу лиц.
     </p>
 
@@ -203,13 +203,13 @@
 
     <p>
       8.2. Действующая редакция Политики постоянно доступна по&nbsp;адресу
-      <NuxtLink to="/personal-data">https://staskozin.ru/personal-data</NuxtLink>.
+      <NuxtLink to="/legal/personal-data">https://staskozin.ru/legal/personal-data</NuxtLink>.
     </p>
   </PageDocument>
 </template>
 
 <script setup lang="ts">
 useHead({
-  title: 'Политика обработки персональных данных — Станислав Козин',
+  title: 'Политика обработки персональных данных',
 })
 </script>

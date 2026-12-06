@@ -34,15 +34,9 @@ export const CONTACT_LINKS = [
 export const FOOTER_LINKS = [
   ...CONTACT_LINKS,
   {
-    id: 'personal-data',
-    label: 'Политика обработки персональных данных',
-    url: '/personal-data',
-    internal: true,
-  },
-  {
-    id: 'consent',
-    label: 'Согласие на обработку персональных данных',
-    url: '/consent',
+    id: 'legal',
+    label: 'Правовая информация',
+    url: '/legal',
     internal: true,
   },
 ] satisfies readonly SiteLink[]

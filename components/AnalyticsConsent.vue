@@ -6,9 +6,9 @@
   >
     <p id="analytics-consent-title">
       Сайт использует cookie Яндекс Метрики для статистики посещаемости страниц. Подробнее&nbsp;&mdash; в
-      <NuxtLink to="/consent">согласии</NuxtLink>
+      <NuxtLink to="/legal/consent">согласии</NuxtLink>
       и
-      <NuxtLink to="/personal-data">политике</NuxtLink>.
+      <NuxtLink to="/legal/personal-data">политике</NuxtLink>.
     </p>
     <div class="actions">
       <button

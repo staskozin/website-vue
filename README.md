@@ -46,7 +46,8 @@ npm run build
 
 Исходные вариативные TTF IBM Plex Sans хранятся в `fonts/`, а сайт загружает
 полные WOFF2 для прямого и курсивного начертаний из `assets/fonts/`.
-Лицензия SIL OFL 1.1 доступна в [public/font/IBMPlexSans-OFL.txt](public/font/IBMPlexSans-OFL.txt).
+Полный текст SIL OFL 1.1 приведён на [странице лицензии](pages/legal/font-license.vue)
+и доступен на сайте по адресу `/legal/font-license`.
 
 Чтобы обновить шрифты, замените соответствующие TTF в `fonts/`. Команды
 запускаются из корня проекта после установки npm-зависимостей.
