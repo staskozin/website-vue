@@ -8,7 +8,9 @@
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
-    "typecheck": "nuxt typecheck"
+    "typecheck": "nuxt typecheck",
+    "fonts:generate": "node scripts/generate-fonts.js",
+    "fonts:check": "node scripts/generate-fonts.js --check"
   },
   "dependencies": {
     "@nuxt/image": "2.2.1",
@@ -20,7 +22,8 @@
   "devDependencies": {
     "@types/node": "26.6.11",
     "typescript": "6.0.3",
-    "vue-tsc": "3.3.14"
+    "vue-tsc": "3.3.14",
+    "wawoff2": "2.0.1"
   },
   "engines": {
     "node": "^22.22.3 || ^24.15.0 || >=26.0.0"

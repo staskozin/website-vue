@@ -1,20 +1,4 @@
-@font-face {
-  font-family: "IBM Plex Sans";
-  src: url(/font/IBMPlexSans-Variable.ttf) format("truetype");
-  font-style: normal;
-  font-weight: 100 700;
-  font-stretch: 75% 100%;
-  font-display: swap;
-}
-
-@font-face {
-  font-family: "IBM Plex Sans";
-  src: url(/font/IBMPlexSans-Italic-Variable.ttf) format("truetype");
-  font-style: italic;
-  font-weight: 100 700;
-  font-stretch: 75% 100%;
-  font-display: swap;
-}
+@import "./fonts/fonts.css";
 
 :root {
   --link-color: hsl(201, 75%, 30%);
