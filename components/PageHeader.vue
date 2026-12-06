@@ -84,7 +84,7 @@ const props = defineProps<{
 
   .title {
     font-size: 48px;
-    margin: 2px 0 20px;
+    margin: 8px 0 24px;
   }
 }
 </style>
