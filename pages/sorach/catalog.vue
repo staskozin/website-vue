@@ -285,7 +285,6 @@ onBeforeUnmount(() => {
   border-color: var(--sorach-accent);
   background: var(--sorach-post);
   color: var(--sorach-accent);
-  box-shadow: inset 0 0 0 1px currentColor;
 }
 
 .catalog-grid {
