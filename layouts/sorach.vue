@@ -83,6 +83,7 @@ useHead({
 @property --sorach-border { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --sorach-post { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --sorach-accent { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --sorach-on-accent { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --sorach-error { syntax: "<color>"; inherits: true; initial-value: transparent; }
 
 html:has(.sorach-dialog[open]),
@@ -99,6 +100,7 @@ body:has(.sorach-dialog[open]) {
   --sorach-border: #d8d4cf;
   --sorach-post: #f1ebe3;
   --sorach-accent: #ff6600;
+  --sorach-on-accent: #fff;
   --sorach-error: #a31919;
   --background-color: var(--sorach-paper);
   --link-color: var(--sorach-accent);
@@ -124,7 +126,8 @@ body:has(.sorach-dialog[open]) {
   .sorach-animate-theme {
     --sorach-theme-duration: 300ms;
     transition-property: --sorach-paper, --sorach-ink, --sorach-surface, --sorach-muted,
-                         --sorach-border, --sorach-post, --sorach-accent, --sorach-error;
+                         --sorach-border, --sorach-post, --sorach-accent, --sorach-on-accent,
+                         --sorach-error;
     transition-duration: var(--sorach-theme-duration);
     transition-timing-function: cubic-bezier(.4, 0, .2, 1);
   }
@@ -145,6 +148,28 @@ body:has(.sorach-dialog[open]) {
 
 .sorach-shell > .consent-banner {
   max-width: calc(100% - 24px);
+  transition: box-shadow var(--sorach-theme-duration) cubic-bezier(.4, 0, .2, 1);
+}
+
+.sorach-shell > .consent-banner button,
+.sorach-shell > .consent-banner button:enabled:hover {
+  border: 0;
+  padding: 9px 14px 11px;
+  border-radius: 8px;
+  background-color: var(--sorach-accent);
+  color: var(--sorach-on-accent);
+  font-weight: 600;
+  transition: box-shadow 160ms ease-out;
+}
+
+@media (hover: hover) {
+  .sorach-shell > .consent-banner button:enabled:hover {
+    box-shadow: inset 0 0 0 2em rgb(0 0 0 / 10%);
+  }
+}
+
+.sorach-shell > .consent-banner button:focus-visible {
+  outline-color: var(--sorach-ink);
 }
 
 [data-sorach-dark="true"] .sorach-shell {
@@ -155,8 +180,13 @@ body:has(.sorach-dialog[open]) {
   --sorach-border: #534c53;
   --sorach-post: #222638;
   --sorach-accent: #c3672a;
+  --sorach-on-accent: #e6e6e6;
   --sorach-error: #ffad9a;
   color-scheme: dark;
+}
+
+[data-sorach-dark="true"] .sorach-shell > .consent-banner {
+  box-shadow: 0 8px 30px rgb(0 0 0 / 45%), inset 0 0 0 1px rgb(255 255 255 / 32%);
 }
 
 .sorach-shell .consent-banner .error {
