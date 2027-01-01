@@ -2,6 +2,7 @@
 import Logo from './Logo.vue'
 import Icon from './Icon.vue'
 import { catalogLocation } from '../../shared/sorach/catalog'
+import { SORACH_PATH } from '../../shared/sorach/collection'
 import { isPlainLinkClick, useSorachCatalogTransfer } from './catalog-navigation'
 
 type Theme = 'system' | 'light' | 'dark'
@@ -50,9 +51,9 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsideClick
 <template>
   <header class="sorach-header">
     <nav aria-label="Навигация Сорача">
-      <a class="logo-link" href="/sorach" aria-label="Сорач — открыть случайный ролик">
+      <NuxtLink class="logo-link" :to="{ path: SORACH_PATH, force: true }" aria-label="Сорач — открыть случайный ролик">
         <Logo />
-      </a>
+      </NuxtLink>
       <NuxtLink v-slot="{ href, navigate, isExactActive }" :to="catalogTarget" custom>
         <span v-if="isExactActive" class="nav-button" aria-current="page">Каталог</span>
         <a v-else :href="href ?? undefined" class="nav-button catalog-link"

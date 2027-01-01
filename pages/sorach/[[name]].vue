@@ -23,7 +23,8 @@ import { appendFeedVideo, createFeed, moveFeed, type SorachFeed } from '../../sh
 
 definePageMeta({
   layout: 'sorach',
-  key: 'sorach-view',
+  // Листание заменяет адрес в той же записи истории, а клик по логотипу создаёт новую ленту.
+  key: () => import.meta.client ? 'sorach-view:' + window.history.state?.position : 'sorach-view',
   validate: route => typeof route.params.name !== 'string' || !isReservedSlug(route.params.name),
 })
 
@@ -134,13 +135,16 @@ let active = true
 
 if (opening) {
   const { origin } = opening
+  const feedHistoryPosition = router.options.history.state.position
   transfer.value = { kind: 'viewing', origin }
 
-  const unregister = router.afterEach((to, from, failure) => {
-    if (failure || to.name === from.name || transfer.value?.kind !== 'viewing' || transfer.value.origin !== origin) return
+  const unregister = router.afterEach((to, _from, failure) => {
+    const position = router.options.history.state.position
+    if (failure || position === feedHistoryPosition) return
+    if (transfer.value?.kind !== 'viewing' || transfer.value.origin !== origin) return
 
     // Переход по тегу создаёт новую запись, даже если адрес совпал с исходным каталогом.
-    const backToOrigin = to.fullPath === origin.location && router.options.history.state.position === origin.historyPosition
+    const backToOrigin = to.fullPath === origin.location && position === origin.historyPosition
     transfer.value = backToOrigin
       ? { kind: 'return', origin, file: current.value?.file, position: feed.value.position }
       : null
