@@ -1,0 +1,366 @@
+<script setup lang="ts">
+import Icon from '../../components/sorach/Icon.vue'
+import { isPlainLinkClick, useSorachCatalogTransfer } from '../../components/sorach/catalog-navigation'
+import { readVideoFiles } from '../../shared/sorach/browser-state'
+import {
+  catalogLocation,
+  filterCatalog,
+  findCatalogReturnFile,
+  getCatalogTags,
+  readCatalogFilters,
+  sortCatalog,
+} from '../../shared/sorach/catalog'
+import { coverPath, mediaUrl, readCollection, SORACH_COLLECTION_URL, videoPath, type SorachVideo } from '../../shared/sorach/collection'
+
+// При возврате из ленты позицию задаёт актуальная обложка после загрузки коллекции.
+definePageMeta({ layout: 'sorach', scrollToTop: false })
+useHead({ title: 'Каталог Сорача' })
+
+const route = useRoute()
+const router = useRouter()
+const transfer = useSorachCatalogTransfer()
+let returning = transfer.value?.kind === 'return' && transfer.value.origin.location === route.fullPath
+  ? transfer.value
+  : null
+if (returning) transfer.value = null
+
+const catalog = useTemplateRef('catalog')
+const videos = shallowRef<SorachVideo[]>([])
+const watched = shallowRef(new Set<string>())
+const liked = shallowRef(new Set<string>())
+const status = ref<'loading' | 'ready' | 'empty' | 'error'>('loading')
+const messages = {
+  loading: 'Загружаем каталог…',
+  empty: 'В коллекции пока нет роликов',
+  error: 'Не удалось загрузить список роликов',
+}
+
+const filters = computed(() => readCatalogFilters(route.query))
+const tags = computed(() => getCatalogTags(videos.value))
+const filterTags = computed(() => [
+  ...tags.value,
+  ...[...filters.value.selected].filter(tag => !tags.value.includes(tag)),
+])
+const visibleVideos = computed(() => filterCatalog(videos.value, filters.value, liked.value))
+
+let request: AbortController | undefined
+
+async function loadCatalog() {
+  const controller = new AbortController()
+  request?.abort()
+  request = controller
+  status.value = 'loading'
+  try {
+    const data = await $fetch(SORACH_COLLECTION_URL, {
+      cache: 'no-store', retry: 0, signal: controller.signal,
+    })
+    if (controller.signal.aborted) return
+    videos.value = sortCatalog(readCollection(data))
+    status.value = videos.value.length ? 'ready' : 'empty'
+    void restoreCover()
+  } catch {
+    if (!controller.signal.aborted) status.value = 'error'
+  }
+}
+
+async function openVideo(event: MouseEvent, video: SorachVideo, position: number) {
+  const historyPosition = router.options.history.state.position
+  if (!isPlainLinkClick(event) || typeof historyPosition !== 'number') return
+  event.preventDefault()
+  const opening = {
+    kind: 'open',
+    origin: {
+      location: route.fullPath,
+      historyPosition,
+      files: visibleVideos.value.map(item => item.file),
+    },
+    collection: videos.value,
+    video,
+    position,
+  } as const
+  transfer.value = opening
+
+  const path = videoPath(video.file)
+  try {
+    await router.push(path)
+  } finally {
+    if (transfer.value === opening && router.currentRoute.value.fullPath !== path) transfer.value = null
+  }
+}
+
+async function restoreCover() {
+  if (!returning) return
+  const file = findCatalogReturnFile(videos.value, visibleVideos.value, returning.origin.files,
+    returning.position, returning.file)
+  const location = returning.origin.location
+  returning = null
+  if (!file) return
+
+  await nextTick()
+  const section = catalog.value
+  if (!section || route.fullPath !== location) return
+  const cover = section.querySelector<HTMLElement>(`[data-file="${CSS.escape(file)}"]`)
+  cover?.scrollIntoView({ block: 'center', behavior: 'instant' })
+}
+
+function toggleTag(tag: string) {
+  const { selected, likedOnly } = readCatalogFilters(router.currentRoute.value.query)
+  if (!selected.delete(tag)) selected.add(tag)
+  void router.push(catalogLocation(selected, likedOnly))
+}
+
+function toggleLiked(event: Event) {
+  const { selected } = readCatalogFilters(router.currentRoute.value.query)
+  void router.push(catalogLocation(selected, (event.target as HTMLInputElement).checked))
+}
+
+function syncStorage(event?: StorageEvent) {
+  if (event?.key == null || event.key === 'sorach:watched') watched.value = new Set(readVideoFiles('watched'))
+  if (event?.key == null || event.key === 'sorach:liked') liked.value = new Set(readVideoFiles('liked'))
+}
+
+watch(() => route.fullPath, () => {
+  returning = null
+  window.scrollTo({ top: 0, behavior: 'instant' })
+})
+
+onMounted(() => {
+  syncStorage()
+  window.addEventListener('storage', syncStorage)
+  void loadCatalog()
+})
+
+onBeforeUnmount(() => {
+  request?.abort()
+  window.removeEventListener('storage', syncStorage)
+})
+</script>
+
+<template>
+  <section ref="catalog" class="sorach-catalog" aria-label="Каталог Сорача">
+    <div v-if="status === 'ready'" class="catalog-content">
+      <div class="catalog-filters">
+        <div class="filter-row">
+          <label class="favorites-filter">
+            <input type="checkbox" :checked="filters.likedOnly" @change="toggleLiked">
+            Только избранное
+          </label>
+          <p class="catalog-count" role="status">
+            <span class="sr-only">Роликов </span>{{ visibleVideos.length }} из {{ videos.length }}
+          </p>
+        </div>
+        <div v-if="filterTags.length" class="tag-filters" role="group" aria-label="Фильтр по тегам">
+          <button v-for="tag in filterTags" :key="tag" type="button" :aria-pressed="filters.selected.has(tag)"
+            @click="toggleTag(tag)">
+            {{ tag }}
+          </button>
+        </div>
+      </div>
+
+      <ul v-if="visibleVideos.length" class="catalog-grid" role="list" aria-label="Обложки роликов">
+        <li v-for="(video, index) in visibleVideos" :key="video.file" class="catalog-cover">
+          <a :href="videoPath(video.file)" :data-file="video.file" class="cover-link"
+            @click="openVideo($event, video, index)">
+            <picture>
+              <source type="image/webp" :srcset="mediaUrl(coverPath(video.file, 'webp'))">
+              <img :src="mediaUrl(coverPath(video.file, 'jpg'))" :alt="video.title || 'Ролик'"
+                :loading="index < 8 ? 'eager' : 'lazy'" decoding="async">
+            </picture>
+            <span v-if="watched.has(video.file)" class="watched-badge">
+              <Icon name="check" />
+              Просмотрено
+            </span>
+          </a>
+        </li>
+      </ul>
+      <p v-else class="catalog-empty">Подходящих роликов нет</p>
+    </div>
+
+    <div v-else class="catalog-message">
+      <p role="status">{{ messages[status] }}</p>
+      <button v-if="status !== 'loading'" type="button" @click="loadCatalog">Повторить попытку</button>
+    </div>
+  </section>
+</template>
+
+<style scoped>
+.sorach-catalog {
+  min-height: 100%;
+}
+
+.catalog-content {
+  box-sizing: border-box;
+  max-width: 1440px;
+  margin-inline: auto;
+  padding: 3px 5px 10px;
+}
+
+.catalog-filters {
+  display: grid;
+  gap: 6px;
+  margin-bottom: 10px;
+  padding: 5px clamp(8px, 1vw, 14px) 9px;
+  border: 1px solid var(--sorach-border);
+  border-radius: 12px;
+}
+
+.filter-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0 14px;
+}
+
+.favorites-filter {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 34px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.favorites-filter input {
+  accent-color: var(--sorach-link);
+  width: 16px;
+  height: 16px;
+  margin: 0;
+}
+
+.catalog-count {
+  margin: 0;
+  color: var(--sorach-muted);
+  font-size: 14px;
+  font-variant-numeric: tabular-nums;
+}
+
+.tag-filters {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.tag-filters button,
+.catalog-message button {
+  min-width: 0;
+  min-height: 34px;
+  border: 1px solid var(--sorach-border);
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.tag-filters button {
+  padding: 2px 9px;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+
+.tag-filters button:hover,
+.catalog-message button:hover {
+  border-color: var(--sorach-muted);
+  background: var(--sorach-surface);
+}
+
+.tag-filters button[aria-pressed='true'] {
+  border-color: var(--sorach-link);
+  background: var(--sorach-post);
+  color: var(--sorach-link);
+  box-shadow: inset 0 0 0 1px currentColor;
+}
+
+.catalog-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(130px, 14%)), 1fr));
+  gap: clamp(5px, 0.8vw, 10px);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.catalog-cover {
+  position: relative;
+  min-width: 0;
+  overflow: hidden;
+  aspect-ratio: 4 / 3;
+  border-radius: 8px;
+  background: var(--sorach-surface);
+}
+
+.cover-link,
+.catalog-cover picture,
+.catalog-cover img {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.cover-link:focus-visible {
+  outline-offset: -3px;
+}
+
+.catalog-cover img {
+  object-fit: cover;
+  font-size: 14px;
+}
+
+.watched-badge {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px;
+  border-radius: 5px;
+  background: #202020ed;
+  color: #fff;
+  font-size: 12px;
+}
+
+.watched-badge svg {
+  width: 14px;
+  height: 14px;
+}
+
+.catalog-empty {
+  margin: 24px 8px;
+  color: var(--sorach-muted);
+  text-align: center;
+}
+
+.catalog-message {
+  box-sizing: border-box;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  min-height: 100%;
+  padding: 12px;
+  text-align: center;
+}
+
+.catalog-message p {
+  margin: 0;
+  font-size: clamp(19px, 3vw, 26px);
+  font-weight: 650;
+}
+
+.catalog-message button {
+  padding: 7px 12px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+</style>

@@ -1,0 +1,216 @@
+<script setup lang="ts">
+import Logo from './Logo.vue'
+import Icon from './Icon.vue'
+import { catalogLocation } from '../../shared/sorach/catalog'
+import { isPlainLinkClick, useSorachCatalogTransfer } from './catalog-navigation'
+
+type Theme = 'system' | 'light' | 'dark'
+
+defineProps<{ theme: Theme; dark: boolean }>()
+const emit = defineEmits<{ theme: [value: Theme]; about: [] }>()
+const router = useRouter()
+const transfer = useSorachCatalogTransfer()
+const catalogTarget = computed(() => transfer.value?.kind === 'viewing'
+  ? transfer.value.origin.location
+  : catalogLocation())
+
+const themes = [
+  { value: 'system', label: 'Системная' },
+  { value: 'light', label: 'Светлая' },
+  { value: 'dark', label: 'Тёмная' },
+] as const
+
+const picker = useTemplateRef('picker')
+const trigger = useTemplateRef('trigger')
+const menuId = useId()
+const open = ref(false)
+
+function closeMenu(restoreFocus = false) {
+  open.value = false
+  if (restoreFocus) trigger.value?.focus()
+}
+
+function onOutsideClick(event: PointerEvent) {
+  if (open.value && !picker.value?.contains(event.target as Node)) closeMenu()
+}
+
+function followCatalog(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
+  if (transfer.value?.kind === 'viewing' && isPlainLinkClick(event)) {
+    event.preventDefault()
+    router.back()
+  } else {
+    void navigate(event)
+  }
+}
+
+onMounted(() => document.addEventListener('pointerdown', onOutsideClick))
+onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsideClick))
+</script>
+
+<template>
+  <header class="sorach-header">
+    <nav aria-label="Навигация Сорача">
+      <a class="logo-link" href="/sorach" aria-label="Сорач — открыть случайный ролик">
+        <Logo :dark="dark" />
+      </a>
+      <NuxtLink v-slot="{ href, navigate, isExactActive }" :to="catalogTarget" custom>
+        <a :href="href ?? undefined" class="nav-button catalog-link" :aria-current="isExactActive ? 'page' : undefined"
+          @click="followCatalog($event, navigate)">Каталог</a>
+      </NuxtLink>
+      <button type="button" class="nav-button" @click="emit('about')">О Сораче</button>
+      <NuxtLink class="nav-button" to="/">На главную</NuxtLink>
+    </nav>
+
+    <div ref="picker" class="theme-picker" @keydown.esc.stop="closeMenu(true)">
+      <button ref="trigger" type="button" class="sorach-round" aria-label="Тема оформления"
+        :title="'Тема оформления — ' + themes.find(option => option.value === theme)?.label"
+        :aria-controls="menuId" :aria-expanded="open" @click="open = !open">
+        <Icon :name="theme" />
+      </button>
+      <div v-show="open" :id="menuId" class="theme-menu" role="group" aria-label="Тема оформления">
+        <button v-for="option in themes" :key="option.value" type="button"
+          :aria-pressed="theme === option.value"
+          @click="emit('theme', option.value); closeMenu(true)">
+          <Icon :name="option.value" />
+          <span>{{ option.label }}</span>
+          <Icon v-if="theme === option.value" name="check" />
+        </button>
+      </div>
+    </div>
+  </header>
+</template>
+
+<style scoped>
+.sorach-header,
+nav {
+  display: flex;
+  align-items: center;
+  gap: clamp(6px, 1.7vw, 22px);
+}
+
+.sorach-header {
+  position: relative;
+  z-index: 2;
+  justify-content: space-between;
+}
+
+nav {
+  flex-wrap: wrap;
+  row-gap: 0;
+}
+
+.logo-link {
+  flex: 0 0 auto;
+  width: clamp(88px, 18vw, 156px);
+  color: var(--sorach-ink);
+}
+
+.logo-link:hover {
+  color: var(--sorach-ink);
+}
+
+.nav-button {
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  padding: 0 clamp(3px, 0.9vw, 10px);
+  color: var(--sorach-ink);
+  font: inherit;
+  font-size: clamp(13px, 3.6vw, 16px);
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.nav-button:hover {
+  background: var(--sorach-surface);
+  color: var(--sorach-ink);
+}
+
+.catalog-link[aria-current='page'] {
+  background: var(--sorach-surface);
+  color: var(--sorach-link);
+}
+
+.theme-picker {
+  position: relative;
+  flex: 0 0 auto;
+}
+
+.theme-menu {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  display: grid;
+  min-width: 164px;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--sorach-border);
+  border-radius: 12px;
+  background: var(--sorach-paper);
+  box-shadow: 0 8px 28px #0003;
+}
+
+.theme-menu button {
+  display: grid;
+  grid-template-columns: 20px 1fr 20px;
+  align-items: center;
+  gap: 9px;
+  padding: 8px;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.theme-menu button:hover,
+.theme-menu button[aria-pressed='true'] {
+  background: var(--sorach-surface);
+}
+
+.theme-menu button svg {
+  width: 18px;
+  height: 18px;
+}
+
+.theme-picker > button {
+  width: 40px;
+  height: 40px;
+}
+
+@media (max-width: 380px) {
+  .sorach-header,
+  nav {
+    column-gap: 4px;
+  }
+
+  .logo-link {
+    width: 64px;
+  }
+
+  .nav-button {
+    padding-inline: 3px;
+  }
+}
+
+@media (max-width: 350px) {
+  .sorach-header,
+  nav {
+    column-gap: 2px;
+  }
+
+  .logo-link {
+    width: 60px;
+  }
+
+  .nav-button {
+    padding-inline: 2px;
+  }
+}
+</style>

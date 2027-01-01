@@ -8,6 +8,18 @@
   >
     <template #default="{ item }">
       <ProjectItem
+        v-if="item.thumbnail === 'sorach'"
+        :text="item.text"
+        :href="item.href"
+        @pointerenter="sorachEyesClosed = $event.pointerType !== 'touch'"
+        @pointerleave="sorachEyesClosed = false"
+      >
+        <div class="sorach-thumbnail">
+          <SorachLogo :dark="false" :eyes-closed="sorachEyesClosed" aria-hidden="true" />
+        </div>
+      </ProjectItem>
+      <ProjectItem
+        v-else
         :text="item.text"
         :href="item.href"
       >
@@ -27,10 +39,13 @@
 
 <script setup lang="ts">
 import { MasonryWall } from '@yeger/vue-masonry-wall'
+import SorachLogo from './sorach/Logo.vue'
 
 type Item = {
   href?: string
   text: string
+} & ({ thumbnail: 'sorach' } | {
+  thumbnail?: never
   src: string
   width: number
   height: number
@@ -38,8 +53,16 @@ type Item = {
   perRow?: number
   perspective?: boolean
   rounded?: boolean
-}
+})
+
+const sorachEyesClosed = ref(false)
+
 const items: Item[] = [
+  {
+    href: '/sorach',
+    text: 'Сорач',
+    thumbnail: 'sorach'
+  },
   {
     href: 'https://github.com/staskozin/photogen',
     text: 'Генератор инфографики для\xa0маркетплейсов',
@@ -135,3 +158,16 @@ const items: Item[] = [
   }
 ]
 </script>
+
+<style scoped>
+.sorach-thumbnail {
+  display: grid;
+  place-items: center;
+  box-sizing: border-box;
+  aspect-ratio: 4 / 3;
+  padding: 12%;
+  border-radius: .67em;
+  background: #f5f5f5;
+  color: var(--text-color);
+}
+</style>
