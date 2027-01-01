@@ -95,6 +95,11 @@ body:has(.sorach-dialog[open]) {
 }
 
 .sorach-shell {
+  --sorach-gutter: 12px;
+  --sorach-top: max(var(--sorach-gutter), env(safe-area-inset-top));
+  --sorach-right: max(var(--sorach-gutter), env(safe-area-inset-right));
+  --sorach-bottom: max(var(--sorach-gutter), env(safe-area-inset-bottom));
+  --sorach-left: max(var(--sorach-gutter), env(safe-area-inset-left));
   --sorach-theme-duration: 0ms;
   --sorach-paper: #eeeeee;
   --sorach-ink: #333333;
@@ -113,12 +118,18 @@ body:has(.sorach-dialog[open]) {
   min-height: 100dvh;
   display: grid;
   grid-template-rows: auto 1fr;
-  padding: 0 max(10px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(10px, env(safe-area-inset-left));
+  padding-bottom: var(--sorach-bottom);
   background: var(--sorach-paper);
   color: var(--sorach-ink);
   color-scheme: light;
   font-size: 16px;
   line-height: 1.35;
+}
+
+@media screen and (min-width: 667px) {
+  .sorach-shell {
+    --sorach-gutter: 24px;
+  }
 }
 
 .sorach-shell a {
@@ -165,12 +176,13 @@ body:has(.sorach-dialog[open]) {
 .sorach-shell > .sorach-header {
   position: sticky;
   top: 0;
-  padding-block: max(8px, env(safe-area-inset-top)) clamp(5px, 1.2dvh, 14px);
   background: inherit;
 }
 
 .sorach-shell > .consent-banner {
-  max-width: calc(100% - 24px);
+  right: var(--sorach-right);
+  bottom: var(--sorach-bottom);
+  max-width: calc(100% - var(--sorach-left) - var(--sorach-right));
   transition: box-shadow var(--sorach-theme-duration) cubic-bezier(.4, 0, .2, 1);
 }
 
@@ -212,6 +224,7 @@ body:has(.sorach-dialog[open]) {
 .sorach-main {
   min-width: 0;
   min-height: 0;
+  margin-inline: var(--sorach-left) var(--sorach-right);
 }
 
 .sorach-shell :focus-visible {

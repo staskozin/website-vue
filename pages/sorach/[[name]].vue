@@ -301,7 +301,7 @@ onBeforeUnmount(() => {
 @media (min-width: 700px) and (hover: hover) {
   .feed-nav {
     position: absolute;
-    right: 4px;
+    right: 0;
     top: 50%;
     translate: 0 -50%;
     display: grid;

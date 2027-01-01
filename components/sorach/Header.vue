@@ -54,7 +54,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsideClick
         <Logo />
       </a>
       <NuxtLink v-slot="{ href, navigate, isExactActive }" :to="catalogTarget" custom>
-        <a :href="href ?? undefined" class="nav-button catalog-link" :aria-current="isExactActive ? 'page' : undefined"
+        <span v-if="isExactActive" class="nav-button" aria-current="page">Каталог</span>
+        <a v-else :href="href ?? undefined" class="nav-button catalog-link"
           @click="followCatalog($event, navigate)">Каталог</a>
       </NuxtLink>
       <button type="button" class="nav-button" @click="emit('about')">О Сораче</button>
@@ -81,27 +82,34 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsideClick
 </template>
 
 <style scoped>
-.sorach-header,
-nav {
-  display: flex;
-  align-items: center;
-  gap: clamp(6px, 1.7vw, 22px);
-}
-
 .sorach-header {
   position: relative;
   z-index: 2;
+  display: flex;
   justify-content: space-between;
 }
 
 nav {
+  --item-padding: clamp(3px, 5vw - 13px, 0.6rem);
+  display: flex;
   flex-wrap: wrap;
-  row-gap: 0;
+}
+
+/* Отступы входят в область нажатия каждого пункта. */
+nav > * {
+  display: flex;
+  align-items: center;
+  padding: var(--sorach-top) var(--item-padding) var(--sorach-gutter);
+}
+
+nav > :focus-visible {
+  outline-offset: -2px;
 }
 
 .logo-link {
   flex: 0 0 auto;
   width: clamp(88px, 18vw, 156px);
+  padding-left: var(--sorach-left);
   color: var(--sorach-ink);
 }
 
@@ -110,13 +118,9 @@ nav {
 }
 
 .nav-button {
-  display: inline-flex;
-  align-items: center;
-  min-height: 40px;
   border: 0;
-  border-radius: 8px;
-  background: var(--sorach-hover-surface);
-  padding: 0 clamp(3px, 0.9vw, 10px);
+  border-radius: 0;
+  background: transparent;
   color: var(--link-color);
   font: inherit;
   font-size: clamp(13px, 3.6vw, 16px);
@@ -124,19 +128,29 @@ nav {
   cursor: pointer;
 }
 
-.catalog-link[aria-current='page'] {
-  background: var(--sorach-surface);
+.nav-button[aria-current='page'] {
+  color: inherit;
+  cursor: default;
 }
 
 .theme-picker {
   position: relative;
   flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  padding: var(--sorach-top) var(--sorach-right) var(--sorach-gutter) 0;
+}
+
+.theme-picker > button::after {
+  content: "";
+  position: absolute;
+  inset: 0;
 }
 
 .theme-menu {
   position: absolute;
-  top: calc(100% + 8px);
-  right: 0;
+  top: 100%;
+  right: var(--sorach-right);
   display: grid;
   min-width: 164px;
   gap: 2px;
@@ -184,32 +198,8 @@ html:not([data-sorach-theme="dark"], [data-sorach-theme="light"]) .theme-picker 
 }
 
 @media (max-width: 380px) {
-  .sorach-header,
-  nav {
-    column-gap: 4px;
-  }
-
   .logo-link {
-    width: 64px;
-  }
-
-  .nav-button {
-    padding-inline: 3px;
-  }
-}
-
-@media (max-width: 350px) {
-  .sorach-header,
-  nav {
-    column-gap: 2px;
-  }
-
-  .logo-link {
-    width: 60px;
-  }
-
-  .nav-button {
-    padding-inline: 2px;
+    width: clamp(60px, 30vw - 36px, 78px);
   }
 }
 </style>

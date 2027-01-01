@@ -138,7 +138,7 @@ onBeforeUnmount(() => {
 
 <template>
   <section ref="catalog" class="sorach-catalog" aria-label="Каталог Сорача">
-    <div v-if="status === 'ready'" class="catalog-content">
+    <div v-if="status === 'ready'">
       <div class="catalog-filters">
         <div class="filter-row">
           <label class="favorites-filter">
@@ -186,13 +186,6 @@ onBeforeUnmount(() => {
 <style scoped>
 .sorach-catalog {
   min-height: 100%;
-}
-
-.catalog-content {
-  box-sizing: border-box;
-  max-width: 1440px;
-  margin-inline: auto;
-  padding: 3px 5px 10px;
 }
 
 .catalog-filters {

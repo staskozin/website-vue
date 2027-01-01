@@ -86,7 +86,7 @@ watch(() => props.content, (content) => {
 .dialog-head {
   display: flex;
   justify-content: flex-end;
-  padding: max(10px, env(safe-area-inset-top)) max(10px, env(safe-area-inset-right)) 4px;
+  padding: var(--sorach-top) var(--sorach-right) 4px;
 }
 
 .dialog-head > button {
@@ -97,7 +97,7 @@ watch(() => props.content, (content) => {
 .dialog-body {
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 8px max(12px, env(safe-area-inset-right)) max(12px, env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left));
+  padding: 8px var(--sorach-right) var(--sorach-bottom) var(--sorach-left);
 }
 
 .post {
