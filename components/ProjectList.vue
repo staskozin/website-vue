@@ -7,15 +7,22 @@
     :max-columns="3"
   >
     <template #default="{ item }">
-      <ProjectItem
+      <NuxtLink
         v-if="item.thumbnail === 'sorach'"
-        :text="item.text"
-        :href="item.href"
-        @pointerenter="sorachEyesClosed = $event.pointerType !== 'touch'"
-        @pointerleave="sorachEyesClosed = false"
+        v-slot="{ href, navigate }"
+        :to="item.href"
+        custom
       >
-        <SorachLogo class="sorach-thumbnail" :eyes-closed="sorachEyesClosed" aria-hidden="true" />
-      </ProjectItem>
+        <ProjectItem
+          :text="item.text"
+          :href="href ?? undefined"
+          @click="navigate"
+          @pointerenter="sorachEyesClosed = $event.pointerType !== 'touch'"
+          @pointerleave="sorachEyesClosed = false"
+        >
+          <SorachLogo class="sorach-thumbnail" :eyes-closed="sorachEyesClosed" aria-hidden="true" />
+        </ProjectItem>
+      </NuxtLink>
       <ProjectItem
         v-else
         :text="item.text"
