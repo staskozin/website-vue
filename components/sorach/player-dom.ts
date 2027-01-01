@@ -42,6 +42,8 @@ export function createPlayerLayout(
   actions: HTMLElement,
   readSource: () => Source,
 ) {
+  const feed = root.closest<HTMLElement>('.sorach-feed')
+
   function update() {
     const { width, height } = root.getBoundingClientRect()
     const input = { ...readSource(), containerWidth: width, containerHeight: height }
@@ -62,7 +64,12 @@ export function createPlayerLayout(
       captionHeight: caption.scrollHeight,
       actionsHeight: actions.getBoundingClientRect().height,
     })
-    if (result) applyPlayerLayout(root, result)
+    if (!result) return
+    applyPlayerLayout(root, result)
+
+    // Стрелки — сосед плеера. На кадре выравниваем их по правому краю кнопок действий.
+    const actionsRight = width - result.actionsX - result.actionsWidth
+    feed?.style.setProperty('--sp-actions-right', actionsRight + 'px')
   }
 
   const observer = new ResizeObserver(update)
@@ -70,5 +77,11 @@ export function createPlayerLayout(
     observer.observe(element, { box: 'border-box' })
   }
   update()
-  return { update, destroy: () => observer.disconnect() }
+  return {
+    update,
+    destroy() {
+      observer.disconnect()
+      feed?.style.removeProperty('--sp-actions-right')
+    },
+  }
 }

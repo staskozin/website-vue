@@ -44,7 +44,8 @@ export function calculatePlayerLayout({
   const top = below ? Math.min(free / 2, free - bottomSpace) : free / 2
 
   const outside = !phone && gutter >= actionsWidth + 32
-  const sideWidth = Math.min(340, gutter - 40)
+  const sideInset = 20
+  const sideWidth = gutter - 2 * sideInset
   const left = !phone && sideWidth >= 180
   const reserve = outside ? 0 : actionsWidth + (horizontal ? 12 : 14)
   const overlayPad = tiny ? 12 : compact ? 16 : short ? 14 : clamp(w * 0.02, 16, 32)
@@ -64,7 +65,7 @@ export function calculatePlayerLayout({
     captionPosition: below ? 'below' : left ? 'left' : 'overlay',
     actionsPosition: below ? 'below' : outside ? 'right' : 'overlay',
     captionWidth: left ? sideWidth : Math.max(0, rowWidth - 2 * pad - reserve),
-    captionX: left ? gutter - sideWidth - 20 : rowX + pad,
+    captionX: left ? sideInset : rowX + pad,
     actionsX: outside ? gutter + width + 16 : rowX + rowWidth - pad - actionsWidth,
     actionsWidth,
     rowTop: below ? top + height + 12 : null,

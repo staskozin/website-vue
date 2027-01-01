@@ -79,6 +79,7 @@ useHead({
 @property --sorach-paper { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --sorach-ink { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --sorach-surface { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --sorach-round-glow { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --sorach-muted { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --sorach-border { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --sorach-post { syntax: "<color>"; inherits: true; initial-value: transparent; }
@@ -105,6 +106,7 @@ body:has(.sorach-dialog[open]) {
   --sorach-paper: #eeeeee;
   --sorach-ink: #333333;
   --sorach-surface: #eaeae7;
+  --sorach-round-glow: #ffffffa6;
   --sorach-muted: #636360;
   --sorach-border: #d8d4cf;
   --sorach-post: #f1ebe3;
@@ -163,7 +165,7 @@ body:has(.sorach-dialog[open]) {
     --sorach-theme-duration: 300ms;
     transition-property: --sorach-paper, --sorach-ink, --sorach-surface, --sorach-muted,
                          --sorach-border, --sorach-post, --sorach-accent, --sorach-on-accent,
-                         --sorach-error;
+                         --sorach-error, --sorach-round-glow;
     transition-duration: var(--sorach-theme-duration);
     transition-timing-function: cubic-bezier(.4, 0, .2, 1);
   }
@@ -206,6 +208,7 @@ body:has(.sorach-dialog[open]) {
   --sorach-paper: #15202b;
   --sorach-ink: #cccccc;
   --sorach-surface: #393939;
+  --sorach-round-glow: #ffffff0e;
   --sorach-muted: #bcbcbc;
   --sorach-border: #534c53;
   --sorach-post: #222638;
@@ -235,15 +238,38 @@ body:has(.sorach-dialog[open]) {
 }
 
 .sorach-round {
+  --round-base: color-mix(in srgb, var(--sorach-surface) 70%, var(--sorach-paper));
+  --round-icon: var(--sorach-ink);
   display: grid;
   place-items: center;
   flex: none;
   padding: 0;
-  border: 1px solid var(--sorach-hover-border);
+  border: 0;
   border-radius: 50%;
-  background: var(--sorach-surface);
-  color: var(--sorach-ink);
+  background:
+    radial-gradient(ellipse 78% 90% at 50% 0%, var(--sorach-round-glow), transparent),
+    linear-gradient(transparent, #0000000e),
+    color-mix(in srgb, var(--round-base), var(--round-icon) calc(var(--sorach-hover) / 10));
+  box-shadow: inset 0 1px 0 #ffffff1f, 0 2px 5px #0000000d;
+  color: var(--round-icon);
   cursor: pointer;
+}
+
+.sorach-round:enabled:active {
+  box-shadow: inset 0 2px 4px #0002;
+}
+
+.sp[data-actions='overlay'] .clip-button,
+.sp-nav-overlay ~ .feed-nav .sorach-round {
+  --round-base: #2d2d30db;
+  --round-icon: white;
+  --sorach-round-glow: #ffffff0e;
+}
+
+@media (forced-colors: active) {
+  .sorach-round {
+    border: 1px solid ButtonText;
+  }
 }
 
 .sorach-round svg {

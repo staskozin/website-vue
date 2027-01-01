@@ -29,6 +29,13 @@ test('checks desktop gutters independently', () => {
   assert.equal(narrow.actionsPosition, 'right')
 })
 
+test('uses the full left gutter between the caption insets on wide screens', () => {
+  const wide = layout({ containerWidth: 2512, containerHeight: 1280 })
+  assert.equal(wide.captionPosition, 'left')
+  assert.equal(wide.captionX, 20)
+  assert.equal(wide.captionWidth, wide.video.x - 40)
+})
+
 test('fits the prototype formats and two or three buttons in the available area', () => {
   const sizes = [
     [704, 1280], [1280, 704], [576, 1048], [480, 872], [872, 480], [1792, 1024],

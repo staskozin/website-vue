@@ -302,12 +302,6 @@ onBeforeUnmount(stop)
   content: '#';
 }
 
-.sp[data-actions='overlay'] .clip-button {
-  border-color: #ffffff44;
-  background: #18181bdb;
-  color: white;
-}
-
 .sp-tiny .clip-title {
   font-size: 16px;
 }

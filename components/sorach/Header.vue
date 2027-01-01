@@ -91,7 +91,9 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsideClick
 }
 
 nav {
-  --item-padding: clamp(3px, 5vw - 13px, 0.6rem);
+  --item-padding: clamp(3px, 4vw - 10px, 16px);
+  /* На узких экранах крайняя ссылка остаётся поверх расширенной зоны переключателя. */
+  z-index: 1;
   display: flex;
   flex-wrap: wrap;
 }
@@ -114,7 +116,7 @@ nav > :focus-visible {
 
 .logo-link {
   flex: 0 0 auto;
-  width: clamp(88px, 18vw, 156px);
+  width: clamp(60px, 18vw, 156px);
   padding-left: var(--sorach-left);
   color: var(--sorach-ink);
 }
@@ -129,7 +131,7 @@ nav > :focus-visible {
   background: transparent;
   color: var(--link-color);
   font: inherit;
-  font-size: clamp(13px, 3.6vw, 16px);
+  font-size: clamp(13px, 4vw, 18px);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -150,7 +152,7 @@ nav > :focus-visible {
 .theme-picker > button::after {
   content: "";
   position: absolute;
-  inset: 0;
+  inset: 0 0 0 -8px;
 }
 
 .theme-menu {
@@ -178,7 +180,6 @@ nav > :focus-visible {
   background: var(--sorach-hover-surface);
   color: inherit;
   font: inherit;
-  font-size: 15px;
   text-align: left;
   cursor: pointer;
 }
@@ -193,19 +194,13 @@ nav > :focus-visible {
 }
 
 .theme-picker > button {
-  width: 40px;
-  height: 40px;
+  width: 46px;
+  height: 46px;
 }
 
 [data-sorach-theme="dark"] .theme-picker > button svg:not(.dark),
 [data-sorach-theme="light"] .theme-picker > button svg:not(.light),
 html:not([data-sorach-theme="dark"], [data-sorach-theme="light"]) .theme-picker > button svg:not(.system) {
   display: none;
-}
-
-@media (max-width: 380px) {
-  .logo-link {
-    width: clamp(60px, 30vw - 36px, 78px);
-  }
 }
 </style>

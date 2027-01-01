@@ -314,18 +314,12 @@ onBeforeUnmount(() => {
   }
 
   .feed-nav button {
-    --arrow-bg: var(--sorach-surface);
-    --arrow-color: var(--sorach-ink);
     width: 46px;
     aspect-ratio: 1;
-    background: color-mix(in srgb, var(--arrow-bg), var(--sorach-ink) var(--sorach-hover));
-    color: color-mix(in srgb, var(--arrow-color), var(--sorach-paper) var(--sorach-hover));
   }
 
-  .sp-nav-overlay ~ .feed-nav button {
-    --arrow-bg: #18181bc9;
-    --arrow-color: white;
-    border-color: #ffffff29;
+  .sp-nav-overlay ~ .feed-nav {
+    right: var(--sp-actions-right, 0px);
   }
 
   .sp-auto-hide.sp-idle.sp-nav-overlay ~ .feed-nav:not(:hover, :focus-within) {
