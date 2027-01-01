@@ -1,0 +1,788 @@
+<!doctype html>
+<html lang="ru">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Сорач — примерка плеера</title>
+<style>
+/* Все размеры и режимы поставляет player-dom.mjs. Родитель задаёт размер .sp. */
+.sp {
+  --sp-safe-top: env(safe-area-inset-top, 0px);
+  --sp-safe-bottom: env(safe-area-inset-bottom, 0px);
+  position: relative;
+  min-width: 0;
+  min-height: 0;
+  overflow: clip;
+  container-type: size;
+}
+.sp:not([data-caption]) {
+  visibility: hidden;
+}
+.sp .sp-frame {
+  position: absolute;
+  left: var(--sp-frame-x);
+  top: var(--sp-frame-y);
+  width: var(--sp-frame-w);
+  height: var(--sp-frame-h);
+}
+.sp .sp-media {
+  position: absolute;
+  overflow: clip;
+  left: var(--sp-video-x);
+  top: var(--sp-video-y);
+  width: var(--sp-video-w);
+  height: var(--sp-video-h);
+}
+.sp .sp-media > video {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+.sp .sp-caption,
+.sp .sp-actions {
+  position: absolute;
+  top: var(--sp-row-top);
+  bottom: var(--sp-row-bottom);
+}
+.sp .sp-caption {
+  box-sizing: border-box;
+  left: var(--sp-text-x);
+  width: var(--sp-text-w);
+  overflow-wrap: anywhere;
+}
+.sp[data-caption='left'] .sp-caption {
+  text-align: right;
+}
+.sp .sp-actions {
+  left: var(--sp-actions-x);
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-action-gap);
+}
+.sp .sp-actions > * {
+  box-sizing: border-box;
+  width: var(--sp-size);
+  height: var(--sp-size);
+}
+.sp.sp-horizontal .sp-actions {
+  flex-direction: row;
+}
+.sp .sp-transport {
+  box-sizing: border-box;
+  position: absolute;
+  inset-inline: 0;
+  bottom: var(--sp-seek-bottom);
+  height: 30px;
+  padding-inline: var(--sp-pad);
+}
+.sp .sp-header {
+  position: absolute;
+  top: var(--sp-header-y);
+  inset-inline: var(--sp-edge);
+}
+.sp .sp-nav {
+  position: absolute;
+  top: var(--sp-nav-y);
+  right: var(--sp-edge);
+  translate: 0 -50%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+.sp.sp-lowNav .sp-nav {
+  flex-direction: row;
+  right: 50%;
+  translate: 50% -50%;
+}
+.sp .sp-rail {
+  position: absolute;
+  top: 50%;
+  left: calc(var(--sp-edge) - 10px);
+  translate: 0 -50%;
+}
+.sp:not(.sp-showRail) .sp-rail {
+  display: none;
+}
+.sp .sp-indicator {
+  position: absolute;
+  left: 50%;
+  top: var(--sp-middle);
+  translate: -50% -50%;
+  pointer-events: none;
+}
+
+/* Только оформление демо */
+*{box-sizing:border-box}
+:root{--accent:#ff793e;--panel:clamp(320px,27vw,400px);color-scheme:dark;--glass:#1c1c1fd1;font:15px/1.4 -apple-system,BlinkMacSystemFont,"Segoe UI",Arial,sans-serif;color:#fafafa;background:#0c0c0e}
+body{margin:0;overflow:hidden}
+button,input{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+button{display:inline-flex;align-items:center;justify-content:center;border:0;background:none;padding:0;border-radius:10px;-webkit-tap-highlight-color:transparent}
+button:focus-visible,input:focus-visible{outline:2px solid #ffae73;outline-offset:3px}
+button:active{scale:.96}
+svg{width:22px;height:22px;flex:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;fill:none}
+[hidden]{display:none!important}
+#app{position:fixed;inset:0;height:100dvh;display:flex}
+#stage{flex:1;isolation:isolate;user-select:none;touch-action:pan-x pinch-zoom}
+#frame{cursor:pointer}
+.shade,.surface{position:absolute;inset:0;overflow:clip}
+.shade{background:linear-gradient(#00000044,transparent 17%,transparent 66%,#060509a8 100%);pointer-events:none}
+.surface{display:grid;place-items:center;pointer-events:none}
+#art{container-type:size}
+#poster{display:block;width:100%;height:100%}
+#birds{position:absolute;top:20%;width:28%;height:15%;color:#250e15d9}
+.stamp{position:relative;text-align:center;text-shadow:0 2px 22px #36162545;color:#fff;line-height:1;letter-spacing:-.055em;font-weight:700;font-size:min(100px,16.5cqmin,calc(118cqw / var(--digits)));font-variant-numeric:lining-nums}
+#dimensions{font:500 max(12px,.18em)/1.3 ui-monospace,Consolas,monospace;letter-spacing:.065em;margin-top:9px}
+#indicator{background:#0c0c0e99;border-radius:50%;width:74px;height:74px;display:flex;align-items:center;justify-content:center;pointer-events:none;opacity:0}
+#indicator svg{width:30px;height:30px;fill:white;stroke:none}
+#indicator.flash{animation:flash .52s ease-out}
+@keyframes flash{0%{opacity:0;scale:.82}20%,50%{opacity:1}100%{opacity:0;scale:1.18}}
+.caption{pointer-events:none;text-shadow:0 1px 6px #00000066}
+h1{font-size:clamp(20px,1.6cqw,28px);letter-spacing:-.032em;line-height:1.13;margin:0 0 8px;font-weight:650;overflow-wrap:anywhere}
+.tags{font-size:14px;color:#ede9e7;word-spacing:4px}
+.round{width:var(--size,46px);height:var(--size,46px);border-radius:50%;background:var(--glass);box-shadow:inset 0 0 0 1px #ffffff0c}
+.actions .round{background:#18181b99;box-shadow:inset 0 0 0 1px #ffffff29}
+.actions svg{width:24px;height:24px}
+#like[aria-pressed=true] svg{color:#ff654c;fill:currentColor}
+#description[aria-expanded=true]{color:#141416;background:#fff}
+.sp:not([data-actions=overlay]) .actions .round{background:#252528;box-shadow:none}
+.sp:not([data-caption=overlay]) .caption{text-shadow:none}
+.sp:not([data-caption=overlay]) .tags{color:#b9b9c0}
+.sp:not([data-caption=overlay]) .shade{background:linear-gradient(#00000044,transparent 17%)}
+#transport{display:flex;gap:9px;align-items:center;opacity:0;transition:opacity .15s;pointer-events:none;font-size:11px;font-weight:500;font-variant-numeric:tabular-nums}
+.paused #transport,.scrub #transport,#transport:focus-within{opacity:1;pointer-events:auto}
+#seek{min-width:0;flex:1;margin:0;appearance:none;height:28px;background:linear-gradient(to right,var(--accent) var(--p),#ffffff55 var(--p)) center/100% 4px no-repeat;cursor:ew-resize;touch-action:none}
+#seek::-webkit-slider-thumb{-webkit-appearance:none;width:11px;height:11px;background:var(--accent);border-radius:100%}
+#seek::-moz-range-thumb{width:11px;height:11px;background:var(--accent);border:0;border-radius:100%}
+.top{display:flex;align-items:center;justify-content:space-between;pointer-events:none}
+.top>*{pointer-events:auto}
+.brandnav,.switch,.brand{display:flex;align-items:center}
+.brandnav,.brand{gap:6px}
+.brand{font-size:27px;font-weight:850;letter-spacing:-1.35px;margin-right:18px;text-shadow:0 1px 9px #00000033}
+.brand svg{height:26px;width:30px;stroke:none;fill:var(--accent)}
+.brandnav button{height:40px;width:40px;color:#f2f2f4;border-radius:50%}
+.switch{gap:2px;border-radius:13px;padding:4px;background:var(--glass);box-shadow:inset 0 0 0 1px #ffffff12;}
+.switch button{gap:8px;font-size:14px;letter-spacing:-.1px;font-weight:550;color:#bababf;padding:0 13px;height:34px;border-radius:9px}
+.switch b{font-size:12px;font-weight:650}
+.switch [aria-pressed=true]{background:var(--accent);color:#1b0e07}
+#formats{display:flex;gap:4px;flex-direction:column;align-items:center}
+#stage:not(.sp-showRail) #formats{display:none}
+#formats button{gap:12px;width:112px;justify-content:flex-start;padding-left:10px;height:38px;color:#b2b2ba;font-weight:500;font-variant-numeric:tabular-nums;font-size:14px}
+#formats span{width:23px;height:23px;display:flex;align-items:center;justify-content:center}
+#formats i{border:1.7px solid currentColor;border-radius:2.5px}
+#formats button[aria-current=true]{color:var(--accent);background:#ff793e18}
+#formats button[aria-current=true] i{background:#ff793e2b}
+#nav svg{height:24px;width:24px}
+#count{font-size:12px;color:#a1a1a9;font-variant-numeric:tabular-nums}
+#count strong{font-weight:600;color:white}
+.sp-shortRail #formats button{height:32px}
+.sp-tight #formats{padding:4px;left:calc(var(--sp-edge) - 14px);border-radius:14px;background:#121214b8;}
+.sp-tight #formats button:not([aria-current=true]){color:#e1e1e6}
+#nav{gap:12px;filter:drop-shadow(0 1px 3px #00000044)}
+.sp-tight #count{color:#ddd;text-shadow:0 1px 4px #000}
+
+@media(max-height:440px){#nav{--size:34px;}#count{display:none}}
+.sp-tight .brandnav{filter:drop-shadow(0 1px 5px #00000066)}
+#drawer{position:relative;z-index:4;background:#18181b;flex:0 0 var(--panel);padding:24px;overflow:auto;border-left:1px solid #ffffff0d;overscroll-behavior:contain}
+#backdrop{display:none}
+.heading{display:flex;align-items:center;justify-content:space-between;margin-bottom:28px;}
+.heading h2{margin:0;font-size:20px;letter-spacing:-.5px}
+#close{width:38px;height:38px;background:#ffffff0d;border-radius:50%}
+#details h3{font-size:22px;line-height:1.2;margin:0 0 10px;letter-spacing:-.45px}
+#details .tags{color:var(--accent)}
+#details p{font-size:16px;line-height:1.55;margin:24px 0;color:#dddde1}
+#specs{border-top:1px solid #ffffff15;padding:18px 0;color:#a6a6ad;font-variant-numeric:tabular-nums;font-size:14px}
+#list{display:grid;gap:6px}
+#list span{min-width:0}
+#list button{gap:14px;padding:10px;justify-content:flex-start;text-align:left;margin:0 -10px}
+#list button[aria-current=true]{background:#ffffff10}
+#list canvas{flex:none;width:64px;height:74px;object-fit:cover;border-radius:6px}
+#list strong{font-size:16px;line-height:1.25;font-weight:600;display:block;margin-bottom:6px}
+#list small,#empty{color:#a6a6ad}
+#list svg{width:17px;margin-left:auto;color:#ff654c;fill:currentColor}
+#toast{position:absolute;z-index:2;top:calc(var(--sp-header-y) + 56px);left:50%;translate:-50% 0;max-width:92%;width:max-content;text-align:center;padding:8px 15px;font-size:13px;background:#18181bf0;border-radius:10px;pointer-events:none}
+@media(hover:hover){
+#frame:hover #transport{opacity:1;pointer-events:auto}
+.round:hover,.actions .round:hover{background:#424246}
+.brandnav button:hover,.switch button[aria-pressed=false]:hover,#formats button:hover,#list button:hover,#close:hover{background:#ffffff19;color:#fff}
+}
+@media(max-width:1000px),(max-height:540px){
+#drawer{position:absolute;inset:auto 0 0;max-height:78dvh;border-radius:20px 20px 0 0;padding:16px 22px max(22px,env(safe-area-inset-bottom))}
+#backdrop:not([hidden]){display:block;position:absolute;inset:0;background:#00000077;z-index:3}
+.heading{margin-bottom:16px}
+}
+.sp-compact .brandnav{gap:1px}
+.sp-compact .brand{gap:3px;font-size:22px;margin-right:3px}
+.sp-compact .brand svg{width:22px}
+.sp-compact .brandnav button{width:34px}
+.sp-compact .brandnav button svg{width:20px}
+.sp-compact .switch button{font-size:12px;padding:0 8px;height:30px;}
+.sp-compact #formats,.sp-compact .switch b{display:none}
+.sp-compact #nav{--size:38px;gap:5px}
+.sp-lowNav #nav{gap:12px}
+@media(max-width:370px){.sp-compact .brand svg{display:none}.sp-compact .switch button{padding:0 6px}}
+@media(max-height:550px){
+#nav{--size:36px}
+#count{display:none}
+h1{margin-bottom:3px;font-size:18px}
+.tags{font-size:12px}
+}
+@media(max-height:320px){#nav{flex-direction:row}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+#formats .all{font-size:13px;color:#ececef}
+#formats .all svg{width:18px}
+#list small{display:block;line-height:1.6}
+#summary{margin:-14px 0 18px;color:#adadb4;font-size:14px}
+#drawer .heading{position:sticky;top:-24px;z-index:2;background:#18181b;padding:14px 0;margin:-14px 0 20px}
+@media(max-width:1000px),(max-height:540px){#drawer .heading{top:-16px}}
+#nav{white-space:nowrap}
+
+#stage .caption,#stage .actions,#stage #nav,#stage #formats,#stage .top,#stage .shade{transition:opacity .16s}
+@media(hover:hover) and (pointer:fine){
+ #stage.idle.sp-autoHide .caption,#stage.idle.sp-autoHide .actions,#stage.idle.sp-autoHide #nav,
+ #stage.idle.sp-autoHide #formats,#stage.idle.sp-autoHide .top,#stage.idle.sp-autoHide .shade,
+ #stage.idle.sp-autoHide #transport{opacity:0;pointer-events:none}
+ #stage.idle.sp-autoHide .top>*{pointer-events:none}
+}
+.sp-phone h1{font-size:18px;line-height:1.18;margin-bottom:5px}
+.sp-phone .tags{font-size:13px;line-height:1.45;word-spacing:2px}
+.sp-phone[data-caption=overlay] .shade{background:linear-gradient(#00000033,transparent 17%,transparent 52%,#060609c4)}
+#prev svg{rotate:180deg}
+.sp-lowNav #prev svg{rotate:90deg}
+.sp-lowNav #next svg{rotate:-90deg}
+.sp-lowNav #count{display:block}
+.sp-lowNav[data-caption=overlay] .surface{translate:0 -13%}
+.sp-tiny h1{font-size:16px}
+.sp-tiny .tags{font-size:12px}
+.sp-tiny .switch button{padding:0 5px;font-size:11px}
+.sp-tiny .brand{font-size:20px}
+.sp-tiny .brandnav button{width:30px}
+
+</style>
+<svg aria-hidden="true" style="position:absolute;width:0;height:0">
+<defs>
+<symbol id="heart" viewBox="0 0 24 24"><path d="M20.4 5.6a5.3 5.3 0 0 0-7.5 0l-.9.92-.9-.92a5.3 5.3 0 0 0-7.5 7.5L12 21l8.4-7.9a5.3 5.3 0 0 0 0-7.5Z"/></symbol>
+<symbol id="grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.6"/><rect x="14" y="3" width="7" height="7" rx="1.6"/><rect x="3" y="14" width="7" height="7" rx="1.6"/><rect x="14" y="14" width="7" height="7" rx="1.6"/></symbol>
+<symbol id="info" viewBox="0 0 24 24"><rect x="3.5" y="3" width="17" height="18" rx="3"/><path d="M8 8h8M8 12h8M8 16h4"/></symbol>
+<symbol id="down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+<symbol id="play" viewBox="0 0 24 24"><path d="M6 4q0-2 2-1l13 8q1 1 0 2L8 21q-2 1-2-1Z"/></symbol>
+<symbol id="pause" viewBox="0 0 24 24"><rect x="5" y="3" width="5" height="18" rx="1.5"/><rect x="14" y="3" width="5" height="18" rx="1.5"/></symbol>
+</defs></svg>
+<div id="app">
+<main id="stage" class="sp" aria-label="Видеолента">
+
+<section id="frame" class="sp-frame" aria-label="Плеер">
+<div id="art" class="sp-media">
+<canvas id="poster"></canvas>
+<svg id="birds" viewBox="0 0 160 100" stroke="none" style="stroke:none;fill:currentColor" aria-hidden="true"></svg>
+<div class="shade"></div>
+<div class="surface"><div class="stamp"><div id="ratio"></div><div id="dimensions"></div></div></div>
+</div>
+<div class="caption sp-caption" aria-live="polite"><h1 id="title"></h1><div class="tags" id="tags"></div></div>
+<div class="actions sp-actions">
+<button id="like" class="round" aria-label="Нравится" title="Нравится (L)"><svg><use href="#heart"/></svg></button>
+<button id="description" class="round" aria-expanded="false" aria-label="Описание" title="Описание (D)"><svg><use href="#info"/></svg></button>
+</div>
+<div id="indicator" class="sp-indicator"><svg><use href="#pause"/></svg></div>
+<div id="transport" class="sp-transport"><span id="elapsed"></span><input type="range" min="0" step=".01" value="0" id="seek" aria-label="Позиция воспроизведения"><span id="duration"></span></div>
+</section>
+<div class="top sp-header">
+<div class="brandnav">
+<div class="brand"><svg viewBox="0 0 32 26"><path d="M0 1h9l9 12-9 12H0l9-12Zm14 0h9l9 12-9 12h-9l9-12Z"/></svg>Сорач</div>
+<button id="catalog" title="Каталог всех разрешений" aria-label="Каталог"><svg><use href="#grid"/></svg></button>
+<button id="likes" title="Понравившиеся" aria-label="Понравившиеся"><svg><use href="#heart"/></svg></button>
+</div>
+<div class="switch" role="group" aria-label="Расположение подписи и кнопок">
+<button id="over" aria-pressed="false" title="Название, теги и кнопки поверх видео (A)"><b>A</b> Поверх</button>
+<button id="auto" aria-pressed="true" title="Подпись сбоку или под видео, если хватает места (B)"><b>B</b> Адаптивно</button>
+</div></div>
+<nav id="formats" class="sp-rail" aria-label="Выбрать пропорции"></nav>
+<nav id="nav" class="sp-nav" aria-label="Переключить ролик">
+<button class="round" id="prev" aria-label="Предыдущий ролик" title="Предыдущий (↑)"><svg ><use href="#down"/></svg></button>
+<div id="count"></div>
+<button class="round" id="next" aria-label="Следующий ролик" title="Следующий (↓)"><svg><use href="#down"/></svg></button>
+</nav>
+<div id="toast" hidden role="status"></div>
+</main>
+<div id="backdrop" hidden></div>
+<aside id="drawer" hidden aria-labelledby="heading">
+<div class="heading"><h2 id="heading"></h2><button id="close" title="Закрыть (Esc)" aria-label="Закрыть"><svg viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+<div id="details"><h3></h3><div class="tags"></div><p></p><div id="specs"></div></div>
+<div id="summary"></div><div id="list"></div>
+</aside>
+</div>
+<script>
+'use strict';
+// Общие с Vue модули встраиваются в HTML для запуска без сервера.
+// Геометрия в CSS-пикселях. Размеры контейнера уже учитывают открытую панель.
+// Никаких обращений к DOM, Vue или состоянию плеера.
+const clamp = (value, min, max) => Math.max(min, Math.min(max, value))
+
+/**
+ * @param {{containerWidth:number, containerHeight:number, videoWidth:number,
+ *   videoHeight:number, adaptive?:boolean, captionHeight?:number,
+ *   actionsHeight?:number, safeBottom?:number, safeTop?:number,
+ *   obstacle?:{right:number,bottom:number}|null}} input
+ * @returns Размеры кадра и позиции элементов относительно контейнера.
+ */
+function calculatePlayerLayout(input) {
+  const {
+    containerWidth: w,
+    containerHeight: h,
+    videoWidth,
+    videoHeight,
+    adaptive = true,
+    safeBottom = 0,
+    safeTop = 0,
+    captionHeight = 0,
+    actionsHeight = 0,
+    obstacle = null,
+  } = input
+  if (![w, h, videoWidth, videoHeight].every((n) => Number.isFinite(n) && n > 0)) {
+    return null // Нулевой контейнер или метаданные пока не загружены.
+  }
+
+  const scale = Math.min(w / videoWidth, h / videoHeight)
+  const width = videoWidth * scale
+  const height = videoHeight * scale
+  const gutter = Math.max(0, (w - width) / 2)
+  const free = Math.max(0, h - height)
+  const compact = w <= 650
+  const phone = compact && h >= w
+  const short = h <= 550
+  const landscape = videoWidth > videoHeight
+  const full = compact || height < 440 || width < 295
+  const frame = full
+    ? { x: 0, y: 0, width: w, height: h }
+    : { x: gutter, y: free / 2, width, height }
+
+  const tiny = phone && w <= 355
+  const size = tiny || (short && !phone) ? 38 : phone ? 42 : compact ? 44 : 48
+  const pad = tiny ? 12 : phone || compact ? 16 : short ? 14 : clamp(w * 0.02, 16, 32)
+  const edge = compact ? 14 : clamp(w * 0.022, 16, 40)
+  const horizontal = phone || short
+  const actionGap = horizontal ? 6 : 12
+  const actionsWidth = horizontal ? 2 * size + actionGap : size
+  const row = Math.max(captionHeight, actionsHeight, size)
+  const bottomSpace = 12 + row + Math.max(12, safeBottom)
+  const below = phone && adaptive && free >= bottomSpace
+  // Центрируем сам кадр. Если свободное место разделено между верхом и
+  // низом, сдвигаем его ровно настолько, сколько нужно для подписи.
+  const top = below ? Math.min(free / 2, free - bottomSpace) : free / 2
+  const bottom = free - top
+  const seekBottom = phone
+    ? Math.max(bottom, safeBottom - 12)
+    : Math.max(0, safeBottom - frame.y - 12)
+  const foot = seekBottom + 32
+  const canUseSides = adaptive && !full && !short
+  const outside = canUseSides && gutter >= size + 46
+  const sideWidth = Math.min(340, gutter - 40)
+  const sideX = gutter - sideWidth - 20
+  const captionTop = frame.y + frame.height - foot - captionHeight
+  const overlaps = obstacle && obstacle.right + 12 > sideX && obstacle.bottom + 12 > captionTop
+  const left = canUseSides && sideWidth >= 180 && !overlaps
+  const reserve = outside ? 0 : actionsWidth + (horizontal ? 12 : 14)
+  const captionWidth = left ? sideWidth : Math.max(0, frame.width - 2 * pad - reserve)
+  const lowNav = phone && landscape && bottom > row + 100 + safeBottom
+
+  return {
+    frame,
+    video: { x: gutter, y: top, width, height },
+    captionPosition: below ? 'below' : left ? 'left' : 'overlay',
+    actionsPosition: below ? 'below' : outside ? 'right' : 'overlay',
+    captionWidth,
+    captionX: left ? sideX : frame.x + pad,
+    actionsX: outside ? gutter + width + 16 : frame.x + frame.width - pad - actionsWidth,
+    // В режиме below элементы выровнены по верху, иначе по низу.
+    rowTop: below ? top + height + 12 : null,
+    rowBottom: below ? null : h - frame.y - frame.height + foot,
+    seekBottom: h - frame.y - frame.height + seekBottom,
+    navY: lowNav ? h - Math.max(42, safeBottom + 26) : h / 2,
+    headerTop: Math.max(safeTop, short ? 8 : compact ? 14 : 22),
+    pad,
+    edge,
+    size,
+    actionGap,
+    horizontal,
+    phone,
+    compact,
+    tiny,
+    lowNav,
+    tight: gutter < 150,
+    shortRail: height < 580,
+    showRail: !compact && !short && (w > 800 || gutter >= 150),
+    autoHide: adaptive && landscape && !compact,
+  }
+}
+
+
+// Единственное место, где результат расчёта преобразуется в стили.
+function applyPlayerLayout(root, layout) {
+  const { frame: f, video: v } = layout
+  const variables = {
+    'frame-x': f.x,
+    'frame-y': f.y,
+    'frame-w': f.width,
+    'frame-h': f.height,
+    'video-x': v.x - f.x,
+    'video-y': v.y - f.y,
+    'video-w': v.width,
+    'video-h': v.height,
+    middle: v.y - f.y + v.height / 2,
+    'text-x': layout.captionX - f.x,
+    'text-w': layout.captionWidth,
+    'actions-x': layout.actionsX - f.x,
+    size: layout.size,
+    'action-gap': layout.actionGap,
+    'row-top': layout.rowTop === null ? null : layout.rowTop - f.y,
+    'row-bottom': layout.rowBottom === null ? null : layout.rowBottom - f.y,
+    'seek-bottom': layout.seekBottom - f.y,
+    'nav-y': layout.navY,
+    edge: layout.edge,
+    pad: layout.pad,
+    'header-y': layout.headerTop,
+  }
+  for (const key of Object.keys(variables)) {
+    const value = variables[key]
+    const name = '--sp-' + key
+    const css = value === null ? 'auto' : value + 'px'
+    if (root.style.getPropertyValue(name) !== css) root.style.setProperty(name, css)
+  }
+  if (root.dataset.caption !== layout.captionPosition) root.dataset.caption = layout.captionPosition
+  if (root.dataset.actions !== layout.actionsPosition) root.dataset.actions = layout.actionsPosition
+  for (const key of [
+    'phone',
+    'compact',
+    'tiny',
+    'horizontal',
+    'lowNav',
+    'tight',
+    'shortRail',
+    'showRail',
+    'autoHide',
+  ]) {
+    root.classList.toggle('sp-' + key, layout[key])
+  }
+}
+
+// Размеры DOM и параметры ролика поступают независимо.
+// Открытие панели, загрузка шрифта и переносы строк меняют размер наблюдаемых блоков.
+function createPlayerLayout(root, readSource) {
+  const caption = root.querySelector('.sp-caption')
+  const actions = root.querySelector('.sp-actions')
+  const rail = root.querySelector('.sp-rail')
+
+  function update() {
+    const rect = root.getBoundingClientRect()
+    const style = getComputedStyle(root)
+    const input = {
+      ...readSource(),
+      containerWidth: rect.width,
+      containerHeight: rect.height,
+      safeTop: parseFloat(style.getPropertyValue('--sp-safe-top')) || 0,
+      safeBottom: parseFloat(style.getPropertyValue('--sp-safe-bottom')) || 0,
+    }
+
+    // Устанавливаем ширину подписи до измерения переносов.
+    const candidate = calculatePlayerLayout(input)
+    if (!candidate) {
+      delete root.dataset.caption
+      delete root.dataset.actions
+      return null
+    }
+    applyPlayerLayout(root, candidate)
+    const obstacle = rail?.getBoundingClientRect()
+    const result = calculatePlayerLayout({
+      ...input,
+      captionHeight: caption.getBoundingClientRect().height,
+      actionsHeight: actions.getBoundingClientRect().height,
+      obstacle: obstacle?.width
+        ? {
+            right: obstacle.right - rect.left,
+            bottom: obstacle.bottom - rect.top,
+          }
+        : null,
+    })
+    applyPlayerLayout(root, result)
+    return result
+  }
+
+  const observer = new ResizeObserver(update)
+  for (const element of [root, caption, actions, rail]) {
+    if (element) observer.observe(element, { box: 'border-box' })
+  }
+  update()
+  return { update, destroy: () => observer.disconnect() }
+}
+
+// Интерфейс демонстрационного плеера
+
+const $=id=>document.getElementById(id);
+const stage=$('stage'),frame=$('frame'),seek=$('seek'),drawer=$('drawer');
+const scenes=[
+[15,'Закат над перевалом','горы закат тайга','Солнце опускается за дальний хребет. В долине уже темно, а над верхушками елей ещё летит последняя стая.','4b2941 b84d52 ff8541 ffd483 fff2bc ab4640 79323a 482336 241b2b 100f19'],
+[12,'Синий час','сумерки луна север','В сумерках склоны понемногу сливаются с небом. Луна уже взошла, хотя на горизонте ещё видна полоска света.','0d1b44 264d89 739bda e4d8d8 f3f6ff 506ca4 374e83 222e58 141f3c 080d20'],
+[10,'Туман в долине','туман лес утро','Влажный воздух заполняет низины. С перевала видны только верхушки сосен и светлый край неба.','103b49 2f7676 96cab3 f6e5b3 fff6ce 558f85 306b6b 194a51 102f39 06191e'],
+[18,'Где кончается лес','осень солнце','Солнце на несколько минут пробивается сквозь дымку. Тени елей скользят по склону, а за ним открывается ещё одна долина.','653925 b16632 f3a440 ffe3a4 fff5ca c17736 91532b 5d352b 36232a 180f19'],
+[15,'Пока город спит','рассвет горы птицы','Первые лучи ложатся на восточные склоны. Небо над вершинами становится розовым, внизу всё ещё держится холодная синяя тень.','352854 92558a ee8b93 ffc794 ffe8be a35d80 673e70 392956 221e3f 100d20'],
+[20,'За полярным кругом','север панорама ночь','В длинную полярную ночь видны сразу несколько горных цепей. Снег отражает бледный свет луны, и даже дальние вершины можно различить в темноте.','071735 104761 228e98 94cfae e3ffea 286478 184962 0f344a 0a2138 050f20']
+];
+// One example per unique resolution, ordered by the number of files.
+const sizes=[
+ [704,1280,59],[1280,704,48],[576,1048,12],[480,872,7],[872,480,6],
+ [1792,1024,5],[1024,1792,3],[1280,720,3],[352,640,2],[720,1280,2],
+ [270,432,1],[470,854,1],[480,710,1],[576,1006,1],[576,1024,1],
+ [720,1260,1],[874,480,1],[880,480,1],[1888,1080,1]
+];
+const extraTitles=['Последний луч','Лунная тропа','Утро в заповеднике','Осенний склон','Облака над городом','Полночь в горах','Красные вершины','Луна над дальним хребтом','Хвойный остров','Солнце в тумане','Розовый горизонт','Северный ветер','Вечерний перелёт'];
+const gcd=(a,b)=>b?gcd(b,a%b):a;
+const clips=sizes.map(([w,h,n],i)=>{
+ const [duration,name,tags,description,palette]=scenes[i%scenes.length];
+ const divisor=gcd(w,h);
+ return {i,w,h,n,duration,title:i<scenes.length?name:extraTitles[i-scenes.length],
+  ratio:(w/divisor)+':'+(h/divisor),tags:tags.split(' ').map(t=>'#'+t).join(' '),
+  description,colors:palette.split(' ').map(hex=>'#'+hex)};
+});
+const total=clips.reduce((sum,c)=>sum+c.n,0);
+const shortcuts=[0,1,9,7,10,12];
+
+let idx=0,adaptive=true,panel='',playing=true,time=0,scrubbing=false,liked=new Set(),toastTimer;
+const key='sorach-layout-demo.likes.real-sizes';
+try{liked=new Set(JSON.parse(localStorage.getItem(key)||'[]'))}catch { /* Хранилище может быть отключено. */ }
+const clock=t=>'0:'+String(Math.floor(t)).padStart(2,'0');
+const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+const sheet=matchMedia('(max-width:1000px),(max-height:540px)');
+// Reproducible test cards. The canvas always keeps the source aspect ratio.
+function landscape(canvas,c,thumb=false){
+ const p=c.colors,W=canvas.width=thumb?112:Math.max(640,Math.round(c.w*.86)),H=canvas.height=Math.round(W*c.h/c.w),ctx=canvas.getContext('2d');
+ let seed=15434+c.i*335;
+ const rand=()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296);
+ const sky=ctx.createLinearGradient(0,0,0,H*.7);
+ [0,.38,.69,1].forEach((at,i)=>sky.addColorStop(at,p[i]));
+ ctx.fillStyle=sky;ctx.fillRect(0,0,W,H);
+ const x=W*[.68,.32,.62,.38,.72,.27][c.i%6],y=H*.255,r=Math.min(W,H)*.112;
+ const glow=ctx.createRadialGradient(x,y,r*.85,x,y,r*3.5);
+ glow.addColorStop(0,p[3]+'66');glow.addColorStop(1,p[3]+'00');
+ ctx.fillStyle=glow;ctx.fillRect(0,0,W,H);
+ ctx.fillStyle=p[4];ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();
+ for(let k=0;k<85;k++){
+  ctx.fillStyle=p[4]+'8a';ctx.beginPath();ctx.arc(rand()*W,rand()*H*.32,rand()*1.5,0,Math.PI*2);ctx.fill()
+ }
+ for(let k=0;k<30;k++){
+  const a=rand()*W,b=(.23+rand()*.25)*H;
+  ctx.fillStyle=p[3]+'25';ctx.beginPath();ctx.ellipse(a,b,W*(.025+rand()*.19),rand()*H*.002,-.028,0,Math.PI*2);ctx.fill()
+ }
+ function pine(x,y,h){
+  ctx.beginPath();ctx.moveTo(x,y-h);
+  for(let side of [-1,1]){
+   ctx.moveTo(x,y-h);
+   for(let j=1;j<=9;j++){
+    const wide=h*(.035+j*.016)*side;
+    ctx.lineTo(x+wide*(.68+.42*rand()),y-h+j*h*.105);
+    ctx.lineTo(x+wide*.4,y-h+(j-.45)*h*.105)
+   }
+   ctx.lineTo(x,y+h*.06);ctx.lineTo(x,y-h)
+  }
+  ctx.fill();
+ }
+ for(let layer=0;layer<5;layer++){
+  let points=[],phase=rand()*6;
+  const n=12+Math.floor(W/H*7);
+  for(let j=0;j<=n;j++){
+   const t=j/n;
+   points.push((.45+layer*.125+Math.sin(t*7+phase)*.05+(rand()-.5)*.082-Math.abs(t-.5)*.15+(t-.5)*(layer%2?-.13:.13))*H)
+  }
+  for(let k=0;k<6;k++){
+   const out=[points[0]];
+   for(let j=1;j<points.length;j++)out.push((points[j]+points[j-1])/2+(rand()-.5)*H*.048*Math.pow(.55,k),points[j]);
+   points=out
+  }
+  ctx.fillStyle=p[layer+5];ctx.beginPath();ctx.moveTo(0,H);
+  points.forEach((v,j)=>ctx.lineTo(j*W/(points.length-1),v));ctx.lineTo(W,H);ctx.fill();
+  if(layer>=2){
+   const num=Math.round([0,0,720,380,160][layer]*W/H);
+   for(let j=0;j<num;j++){
+    const t=rand(),h=H*[0,0,.018,.054,.145][layer]*(.25+rand()*.8)*(.48+Math.abs(t-.5)*1.45);
+    pine(W*t,points[Math.floor(t*(points.length-1))]+h*.15,h)
+   }
+  }
+ }
+ if(thumb)return;
+ const pixels=ctx.getImageData(0,0,W,H),a=pixels.data;
+ for(let i=0;i<a.length;i+=4){
+  const delta=(rand()+rand()-1)*17;
+  a[i]+=delta;a[i+1]+=delta;a[i+2]+=delta
+ }
+ ctx.putImageData(pixels,0,0)
+}
+$('birds').innerHTML=[[14,47,1.15],[42,30,.84],[73,51,.98],[102,37,.67],[125,19,.6],[144,35,.5],[45,64,.55]].map(([x,y,s])=>'<path transform="translate('+x+' '+y+') scale('+s+')" d="M-11 -4 Q-4 -4 0 0 Q5 -7 12 -6 Q5 -5 0 3 Q-3 -2 -11 -4"/>').join('');
+// Передаём только размеры ролика и режим. Перестроениями контейнера
+// и изменением высоты подписи занимается ResizeObserver.
+const geometry = createPlayerLayout(stage, () => ({
+  videoWidth: clips[idx].w, videoHeight: clips[idx].h, adaptive
+}))
+function syncSheet() {
+  stage.inert = Boolean(panel && sheet.matches)
+  if (stage.inert) $('close').focus()
+}
+sheet.addEventListener('change',syncSheet)
+let idleTimer;
+function wake(){
+ clearTimeout(idleTimer);stage.classList.remove('idle');
+ if(!playing||panel||scrubbing||!stage.classList.contains('sp-autoHide'))return;
+ idleTimer=setTimeout(()=>{
+  if(!stage.querySelector('button:hover, input:hover, button:focus-visible'))stage.classList.add('idle')
+ },2400)
+}
+for (const event of ['pointermove','pointerdown','pointerleave']) stage.addEventListener(event, wake)
+document.addEventListener('keydown',wake);
+function toast(text){
+ clearTimeout(toastTimer);$('toast').hidden=false;$('toast').textContent=text;
+ toastTimer=setTimeout(()=>$('toast').hidden=true,1800)
+}
+function mode(value){
+ adaptive=value;$('over').setAttribute('aria-pressed',!value);$('auto').setAttribute('aria-pressed',value);
+ geometry.update();wake();$('toast').hidden=true;
+}
+function syncLike(){
+ const on=liked.has(idx);$('like').setAttribute('aria-pressed',on);
+ $('like').title=on?'Убрать из понравившихся (L)':'Нравится (L)'
+}
+function toggleLike(){
+ if(liked.has(idx))liked.delete(idx);else liked.add(idx);
+ try{localStorage.setItem(key,JSON.stringify([...liked]))}catch{toast('Лайки сохранятся до закрытия страницы')}
+ syncLike();if(panel&&panel!=='description')renderPanel()
+}
+function renderPanel(){
+ const c=clips[idx],details=panel==='description';
+ $('heading').textContent=({catalog:'Каталог',likes:'Понравившиеся',description:'Описание'})[panel]||'';
+ $('details').hidden=!details;$('list').hidden=details;
+ $('summary').hidden=panel!=='catalog';
+ $('summary').textContent=clips.length+' разрешений · '+total+' видео';
+ if(details){
+  $('details').querySelector('h3').textContent=c.title;
+  $('details').querySelector('.tags').textContent=c.tags;
+  $('details').querySelector('p').textContent=c.description;
+  $('specs').textContent=c.ratio+'  ·  '+c.w+' × '+c.h+'  ·  '+clock(c.duration)+' · '+c.n+' из '+total+' видео'
+ }else{
+  $('list').replaceChildren();
+  for(const item of clips){
+   if(panel==='likes'&&!liked.has(item.i))continue;
+   const b=document.createElement('button');
+   b.innerHTML='<canvas></canvas><span><strong>'+item.title+'</strong><small>'+item.w+' × '+item.h+' · '+item.ratio+'<br>'+item.n+' из '+total+' видео'+'</small></span>'+(liked.has(item.i)?'<svg><use href="#heart"/></svg>':'');
+   landscape(b.firstChild,item,true);b.setAttribute('aria-current',idx===item.i);
+   b.onclick=()=>{openPanel('');show(item.i)};$('list').append(b)
+  }
+  if(!$('list').children.length)$('list').innerHTML='<div id="empty">Здесь появятся ролики, которые вы отметите сердечком.</div>'
+ }
+}
+function openPanel(id){
+ panel=panel===id?'':id;
+ drawer.hidden=$('backdrop').hidden=!panel;
+ for(const k of ['catalog','likes','description'])$(k).setAttribute('aria-expanded',k===panel);
+ if(panel){renderPanel();drawer.scrollTop=0}
+ syncSheet();wake()
+}
+function paint(){
+ const c=clips[idx],t=time/c.duration;
+ seek.value=time;seek.style.setProperty('--p',t*100+'%');$('elapsed').textContent=clock(time);
+ $('birds').style.left=(reduced.matches?18:10+52*t)+'%';
+ $('birds').style.top=(20+Math.sin(t*Math.PI*2)*1.6)+'%';
+ $('birds').style.opacity=reduced.matches?1:Math.min(1,t*12,(1-t)*12)
+}
+function show(i){
+ idx=(i+clips.length)%clips.length;const c=clips[idx];
+ $('toast').hidden=true;time=0;
+ $('title').textContent=c.title;$('tags').textContent=c.tags;
+ $('art').style.setProperty('--digits',c.ratio.length);
+ $('ratio').textContent=c.ratio;$('dimensions').textContent=c.w+' × '+c.h;
+ $('count').innerHTML='<strong>'+String(idx+1).padStart(2,'0')+'</strong> / '+clips.length;
+ $('duration').textContent=clock(c.duration);seek.max=c.duration;
+ [...$('formats').children].forEach((b,j)=>b.setAttribute('aria-current',idx===shortcuts[j]));
+ landscape($('poster'),c);syncLike();paint();geometry.update();wake();
+ if(panel){renderPanel();drawer.scrollTop=0}
+}
+function togglePlay(){
+ playing=!playing;frame.classList.toggle('paused',!playing);wake();
+ const el=$('indicator');el.querySelector('use').setAttribute('href',playing?'#play':'#pause');
+ el.classList.remove('flash');void el.offsetWidth;el.classList.add('flash')
+}
+shortcuts.forEach((index,j)=>{
+ const c=clips[index];
+ const b=document.createElement('button'),k=21/Math.max(c.w,c.h);
+ b.innerHTML='<span><i style="width:'+Math.round(k*c.w)+'px;height:'+Math.round(k*c.h)+'px"></i></span>'+c.ratio;
+ b.title=c.w+' × '+c.h+' · '+c.n+' из '+total+' видео ('+(j+1)+')';b.onclick=()=>show(c.i);$('formats').append(b)
+});
+const all=document.createElement('button');
+all.className='all';all.innerHTML='<span><svg><use href="#grid"/></svg></span>Все '+clips.length;
+all.onclick=()=>openPanel('catalog');$('formats').append(all);
+$('over').onclick=()=>mode(false);$('auto').onclick=()=>mode(true);
+$('like').onclick=toggleLike;
+for(const id of ['description','catalog','likes','close','backdrop'])$(id).onclick=()=>openPanel(['close','backdrop'].includes(id)?'':id);
+$('next').onclick=()=>show(idx+1);$('prev').onclick=()=>show(idx-1);
+seek.addEventListener('pointerdown', e => {
+  seek.setPointerCapture(e.pointerId)
+  scrubbing = true
+  frame.classList.add('scrub')
+})
+seek.addEventListener('lostpointercapture', () => {
+  scrubbing = false
+  frame.classList.remove('scrub')
+  wake()
+})
+seek.oninput=()=>{time=+seek.value;paint()};
+let wheel=0,lastWheel=0,locked=0;
+stage.addEventListener('wheel',e=>{
+ if(e.ctrlKey||scrubbing||Math.abs(e.deltaX)>Math.abs(e.deltaY))return;
+ e.preventDefault();
+ const now=performance.now();
+ if(now-lastWheel>170||wheel*e.deltaY<0)wheel=0;
+ lastWheel=now;if(now<locked)return;
+ wheel+=e.deltaY*(e.deltaMode?32:1);
+ if(Math.abs(wheel)>=48){show(idx+Math.sign(wheel));wheel=0;locked=now+430}
+},{passive:false});
+// Вертикальный свайп и тап обрабатываем одним набором Pointer Events.
+let gesture = null
+stage.addEventListener('pointerdown', e => {
+  if (!e.isPrimary || e.button !== 0 || e.target.closest('button,#transport')) {
+    gesture = null
+    return
+  }
+  gesture = {id:e.pointerId, x:e.clientX, y:e.clientY, onFrame:frame.contains(e.target)}
+  stage.setPointerCapture(e.pointerId)
+})
+stage.addEventListener('lostpointercapture', () => { gesture = null })
+stage.addEventListener('pointerup', e => {
+  if (gesture?.id !== e.pointerId) return
+  const { x, y, onFrame } = gesture
+  gesture = null
+  const dy = y - e.clientY, dx = x - e.clientX
+  if (e.pointerType !== 'mouse' && Math.abs(dy) > 48 && Math.abs(dy) > Math.abs(dx)) {
+    show(idx + Math.sign(dy))
+  } else if (onFrame && Math.hypot(dx,dy) < 12) {
+    togglePlay()
+  }
+})
+document.addEventListener('keydown',e=>{
+ if(e.metaKey||e.ctrlKey||e.altKey)return;
+ const {code}=e
+ if(code==='Escape'){openPanel('');return}
+ if(panel&&sheet.matches)return;
+ if(e.target===seek&&['ArrowRight','ArrowLeft','Home','End'].includes(code))return;
+ if(code==='Space' && e.target.closest('button:focus-visible'))return;
+ const actions={ArrowUp:()=>show(idx-1),ArrowDown:()=>show(idx+1),KeyA:()=>mode(false),KeyB:()=>mode(true),KeyL:toggleLike,KeyD:()=>openPanel('description'),Space:togglePlay};
+ if(/^Digit[1-6]$/.test(code))show(shortcuts[+code.slice(-1)-1]);
+ if(actions[code]){e.preventDefault();if(!e.repeat)actions[code]()}
+});
+window.addEventListener('resize',wake)
+show(0);
+let last=performance.now();
+function animate(now){
+ if(playing&&!scrubbing&&!document.hidden){
+  time=(time+Math.min(100,now-last)/1000)%clips[idx].duration;paint()
+ }
+ last=now;requestAnimationFrame(animate)
+}
+requestAnimationFrame(animate)
+</script>
+</html>
