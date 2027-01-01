@@ -310,24 +310,23 @@ onBeforeUnmount(() => {
   }
 
   .feed-nav button {
+    --arrow-bg: var(--sorach-surface);
+    --arrow-color: var(--sorach-ink);
     width: 46px;
     aspect-ratio: 1;
+    background: color-mix(in srgb, var(--arrow-bg), var(--sorach-ink) var(--sorach-hover));
+    color: color-mix(in srgb, var(--arrow-color), var(--sorach-paper) var(--sorach-hover));
   }
 
   .sp-nav-overlay ~ .feed-nav button {
-    background: #18181bc9;
+    --arrow-bg: #18181bc9;
+    --arrow-color: white;
     border-color: #ffffff29;
-    color: white;
   }
 
   .sp-auto-hide.sp-idle.sp-nav-overlay ~ .feed-nav:not(:hover, :focus-within) {
     opacity: 0;
     pointer-events: none;
-  }
-
-  .feed-nav button:enabled:hover {
-    background: var(--sorach-ink);
-    color: var(--sorach-paper);
   }
 
   .feed-nav button:disabled {
@@ -391,16 +390,11 @@ onBeforeUnmount(() => {
 
 .sorach-message button,
 .sorach-message a {
-  border: 1px solid var(--sorach-border);
+  border: 1px solid var(--sorach-hover-border);
   border-radius: 8px;
   padding: 8px 14px;
   background: var(--sorach-surface);
   font: inherit;
   cursor: pointer;
-}
-
-.sorach-message button:hover,
-.sorach-message a:hover {
-  border-color: var(--sorach-muted);
 }
 </style>

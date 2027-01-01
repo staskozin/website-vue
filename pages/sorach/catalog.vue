@@ -274,9 +274,9 @@ onBeforeUnmount(() => {
 .catalog-message button {
   min-width: 0;
   min-height: 34px;
-  border: 1px solid var(--sorach-border);
+  border: 1px solid var(--sorach-hover-border);
   border-radius: 8px;
-  background: transparent;
+  background: var(--sorach-hover-surface);
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -286,12 +286,6 @@ onBeforeUnmount(() => {
   padding: 2px 9px;
   overflow-wrap: anywhere;
   font-size: 14px;
-}
-
-.tag-filters button:hover,
-.catalog-message button:hover {
-  border-color: var(--sorach-muted);
-  background: var(--sorach-surface);
 }
 
 .tag-filters button[aria-pressed='true'] {

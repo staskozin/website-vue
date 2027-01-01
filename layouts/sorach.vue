@@ -86,6 +86,9 @@ useHead({
 @property --sorach-on-accent { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --sorach-error { syntax: "<color>"; inherits: true; initial-value: transparent; }
 
+/* Доля цвета при наведении меняется независимо от анимации палитры. */
+@property --sorach-hover { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
+
 html:has(.sorach-dialog[open]),
 body:has(.sorach-dialog[open]) {
   overflow: hidden;
@@ -122,6 +125,26 @@ body:has(.sorach-dialog[open]) {
   transition: none;
 }
 
+.sorach-shell :is(a:not(.cover-link, .logo-link), button) {
+  --sorach-hover: 0%;
+  --sorach-hover-border: color-mix(in srgb, var(--sorach-border), var(--sorach-muted) var(--sorach-hover));
+  --sorach-hover-surface: color-mix(in srgb, transparent, var(--sorach-surface) var(--sorach-hover));
+  --link-color: color-mix(in srgb, var(--sorach-accent), var(--link-hover-color) var(--sorach-hover));
+  transition: none;
+
+  @media (hover: hover) {
+    &:not(:disabled):hover {
+      --sorach-hover: 100%;
+    }
+  }
+
+  @media (hover: hover) and (prefers-reduced-motion: no-preference) {
+    &:not(:disabled, :hover) {
+      transition: --sorach-hover 220ms ease-out;
+    }
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .sorach-animate-theme {
     --sorach-theme-duration: 300ms;
@@ -156,16 +179,9 @@ body:has(.sorach-dialog[open]) {
   border: 0;
   padding: 9px 14px 11px;
   border-radius: 8px;
-  background-color: var(--sorach-accent);
+  background-color: color-mix(in srgb, var(--sorach-accent), black calc(var(--sorach-hover) / 10));
   color: var(--sorach-on-accent);
   font-weight: 600;
-  transition: box-shadow 160ms ease-out;
-}
-
-@media (hover: hover) {
-  .sorach-shell > .consent-banner button:enabled:hover {
-    box-shadow: inset 0 0 0 2em rgb(0 0 0 / 10%);
-  }
 }
 
 .sorach-shell > .consent-banner button:focus-visible {
@@ -208,7 +224,7 @@ body:has(.sorach-dialog[open]) {
   place-items: center;
   flex: none;
   padding: 0;
-  border: 1px solid var(--sorach-border);
+  border: 1px solid var(--sorach-hover-border);
   border-radius: 50%;
   background: var(--sorach-surface);
   color: var(--sorach-ink);
@@ -218,9 +234,5 @@ body:has(.sorach-dialog[open]) {
 .sorach-round svg {
   width: 22px;
   height: 22px;
-}
-
-.sorach-round:hover {
-  border-color: var(--sorach-muted);
 }
 </style>

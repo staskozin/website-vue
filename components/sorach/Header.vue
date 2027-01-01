@@ -115,7 +115,7 @@ nav {
   min-height: 40px;
   border: 0;
   border-radius: 8px;
-  background: transparent;
+  background: var(--sorach-hover-surface);
   padding: 0 clamp(3px, 0.9vw, 10px);
   color: var(--link-color);
   font: inherit;
@@ -126,13 +126,6 @@ nav {
 
 .catalog-link[aria-current='page'] {
   background: var(--sorach-surface);
-}
-
-@media (hover: hover) {
-  .nav-button:hover {
-    background: var(--sorach-surface);
-    color: var(--link-hover-color);
-  }
 }
 
 .theme-picker {
@@ -162,7 +155,7 @@ nav {
   padding: 8px;
   border: 0;
   border-radius: 8px;
-  background: transparent;
+  background: var(--sorach-hover-surface);
   color: inherit;
   font: inherit;
   font-size: 15px;
@@ -170,7 +163,6 @@ nav {
   cursor: pointer;
 }
 
-.theme-menu button:hover,
 .theme-menu button[aria-pressed='true'] {
   background: var(--sorach-surface);
 }
