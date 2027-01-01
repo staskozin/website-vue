@@ -140,6 +140,12 @@ onBeforeUnmount(() => {
   <section ref="catalog" class="sorach-catalog" aria-label="Каталог Сорача">
     <div v-if="status === 'ready'">
       <div class="catalog-filters">
+        <div v-if="filterTags.length" class="tag-filters" role="group" aria-label="Фильтр по тегам">
+          <button v-for="tag in filterTags" :key="tag" type="button" :aria-pressed="filters.selected.has(tag)"
+            @click="toggleTag(tag)">
+            {{ tag }}
+          </button>
+        </div>
         <div class="filter-row">
           <label class="favorites-filter">
             <input type="checkbox" :checked="filters.likedOnly" @change="toggleLiked">
@@ -148,12 +154,6 @@ onBeforeUnmount(() => {
           <p class="catalog-count" role="status">
             <span class="sr-only">Роликов </span>{{ visibleVideos.length }} из {{ videos.length }}
           </p>
-        </div>
-        <div v-if="filterTags.length" class="tag-filters" role="group" aria-label="Фильтр по тегам">
-          <button v-for="tag in filterTags" :key="tag" type="button" :aria-pressed="filters.selected.has(tag)"
-            @click="toggleTag(tag)">
-            {{ tag }}
-          </button>
         </div>
       </div>
 
@@ -189,12 +189,8 @@ onBeforeUnmount(() => {
 }
 
 .catalog-filters {
-  display: grid;
-  gap: 6px;
-  margin-bottom: 10px;
-  padding: 5px clamp(8px, 1vw, 14px) 9px;
-  border: 1px solid var(--sorach-border);
-  border-radius: 12px;
+  /* Часть зазора до сетки уже входит в область нажатия чекбокса. */
+  margin-bottom: calc(28px - var(--sorach-header-padding));
 }
 
 .filter-row {
@@ -206,18 +202,19 @@ onBeforeUnmount(() => {
 }
 
 .favorites-filter {
+  --checkbox-size: 16px;
   display: inline-flex;
   align-items: center;
   gap: 7.5px;
-  min-height: 36px;
+  min-height: calc(var(--checkbox-size) + 2 * var(--sorach-header-padding));
   cursor: pointer;
 }
 
 .favorites-filter input {
   color: inherit;
   accent-color: var(--sorach-accent);
-  width: 16px;
-  height: 16px;
+  width: var(--checkbox-size);
+  height: var(--checkbox-size);
   margin: 0;
 }
 
