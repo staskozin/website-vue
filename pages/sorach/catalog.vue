@@ -336,6 +336,22 @@ onBeforeUnmount(() => {
   font-size: 14px;
 }
 
+@media (hover: hover) {
+  .cover-link:hover img {
+    filter: brightness(1.08);
+  }
+}
+
+@media (hover: hover) and (prefers-reduced-motion: no-preference) {
+  .cover-link img {
+    transition: transform 300ms ease-out, filter 300ms ease-out;
+  }
+
+  .cover-link:hover img {
+    transform: scale(1.05);
+  }
+}
+
 .watched-badge {
   position: absolute;
   top: 5px;
