@@ -68,8 +68,17 @@ test('fits the prototype formats and two or three buttons in the available area'
             assert.equal(result.actionsWidth, actionCount * result.size + (actionCount - 1) * result.actionGap)
           }
           if (result.captionPosition === 'below') {
+            assert.ok(Math.abs(result.captionX - video.x) < eps)
+            assert.ok(Math.abs(result.actionsX + result.actionsWidth - video.x - video.width) < eps)
+            assert.equal(result.captionBottom, null)
+            assert.equal(result.actionsBottom, null)
             assert.ok(result.rowTop >= video.y + video.height)
             assert.ok(result.rowTop + captionHeight <= containerHeight + eps)
+          } else {
+            const bottom = containerHeight - video.y - video.height
+            const overlay = bottom + Math.min(56, video.height / 3)
+            assert.equal(result.captionBottom, result.captionPosition === 'left' ? bottom : overlay)
+            assert.equal(result.actionsBottom, result.actionsPosition === 'right' ? bottom : overlay)
           }
           if (result.captionPosition === 'left') {
             assert.ok(result.captionX + result.captionWidth < video.x)

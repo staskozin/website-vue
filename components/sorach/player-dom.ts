@@ -17,7 +17,8 @@ function applyPlayerLayout(root: HTMLElement, layout: Layout) {
     size: layout.size,
     'action-gap': layout.actionGap,
     'row-top': layout.rowTop,
-    'row-bottom': layout.rowBottom,
+    'text-bottom': layout.captionBottom,
+    'actions-bottom': layout.actionsBottom,
   }
   for (const [key, value] of Object.entries(variables)) {
     const name = '--sp-' + key

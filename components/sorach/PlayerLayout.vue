@@ -76,11 +76,11 @@ onBeforeUnmount(() => controller?.destroy())
 .sp-actions {
   position: absolute;
   top: var(--sp-row-top);
-  bottom: var(--sp-row-bottom, 56px);
   transition: opacity 160ms;
 }
 
 .sp-caption {
+  bottom: var(--sp-text-bottom, 56px);
   left: var(--sp-text-x, 12px);
   width: var(--sp-text-w, calc(100% - 142px));
   max-height: var(--sp-text-max-h, 50%);
@@ -94,6 +94,7 @@ onBeforeUnmount(() => controller?.destroy())
 }
 
 .sp-actions {
+  bottom: var(--sp-actions-bottom, 56px);
   left: var(--sp-actions-x);
   right: auto;
   display: flex;

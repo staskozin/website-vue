@@ -35,7 +35,6 @@ export function calculatePlayerLayout({
   const landscape = videoWidth > videoHeight
   const tiny = phone && w <= 355
   const size = tiny || (short && !phone) ? 38 : phone ? 42 : compact ? 44 : 48
-  const pad = tiny ? 12 : phone || compact ? 16 : short ? 14 : clamp(w * 0.02, 16, 32)
   const horizontal = phone || short
   const actionGap = horizontal ? 6 : 12
   const actionsWidth = horizontal ? actionCount * size + (actionCount - 1) * actionGap : size
@@ -48,13 +47,17 @@ export function calculatePlayerLayout({
   const sideWidth = Math.min(340, gutter - 40)
   const left = !phone && sideWidth >= 180
   const reserve = outside ? 0 : actionsWidth + (horizontal ? 12 : 14)
+  const overlayPad = tiny ? 12 : compact ? 16 : short ? 14 : clamp(w * 0.02, 16, 32)
+  const pad = below ? 0 : overlayPad
   // В узком кадре используем свободное пространство по сторонам, чтобы текст
   // и кнопки оставались доступны даже при повороте телефона.
   const overlayWidth = Math.min(w, Math.max(width, 2 * pad + reserve + 100))
-  const rowWidth = phone || below ? w : overlayWidth
+  const rowWidth = phone ? w : overlayWidth
   const rowX = (w - rowWidth) / 2
-  const controlsSpace = Math.min(56, height / 3)
-  const rowBottom = h - top - height + controlsSpace
+  const videoBottom = h - top - height
+  // Место для штатных контролов нужно только элементам поверх видео.
+  const overlayBottom = videoBottom + Math.min(56, height / 3)
+  const captionBottom = left ? videoBottom : overlayBottom
 
   return {
     video: { x: gutter, y: top, width, height },
@@ -65,8 +68,9 @@ export function calculatePlayerLayout({
     actionsX: outside ? gutter + width + 16 : rowX + rowWidth - pad - actionsWidth,
     actionsWidth,
     rowTop: below ? top + height + 12 : null,
-    rowBottom: below ? null : rowBottom,
-    captionMaxHeight: below ? h - top - height - 12 : h - rowBottom - 4,
+    captionBottom: below ? null : captionBottom,
+    actionsBottom: below ? null : outside ? videoBottom : overlayBottom,
+    captionMaxHeight: below ? videoBottom - 12 : h - captionBottom - 4,
     size,
     actionGap,
     horizontal,
