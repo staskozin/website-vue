@@ -97,10 +97,15 @@ nav {
 }
 
 /* Отступы входят в область нажатия каждого пункта. */
+nav > *,
+.theme-picker {
+  padding-block: max(var(--sorach-header-padding), env(safe-area-inset-top)) var(--sorach-header-padding);
+}
+
 nav > * {
   display: flex;
   align-items: center;
-  padding: var(--sorach-top) var(--item-padding) var(--sorach-gutter);
+  padding-inline: var(--item-padding);
 }
 
 nav > :focus-visible {
@@ -139,7 +144,7 @@ nav > :focus-visible {
   flex: 0 0 auto;
   display: flex;
   align-items: center;
-  padding: var(--sorach-top) var(--sorach-right) var(--sorach-gutter) 0;
+  padding-right: var(--sorach-right);
 }
 
 .theme-picker > button::after {

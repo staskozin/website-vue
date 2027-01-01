@@ -208,10 +208,8 @@ onBeforeUnmount(() => {
 .favorites-filter {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  min-height: 34px;
-  font-size: 15px;
-  font-weight: 600;
+  gap: 7.5px;
+  min-height: 36px;
   cursor: pointer;
 }
 
@@ -266,7 +264,6 @@ onBeforeUnmount(() => {
 .tag-filters button,
 .catalog-message button {
   min-width: 0;
-  min-height: 34px;
   border: 1px solid var(--sorach-hover-border);
   border-radius: 8px;
   background: var(--sorach-hover-surface);
@@ -276,9 +273,9 @@ onBeforeUnmount(() => {
 }
 
 .tag-filters button {
-  padding: 2px 9px;
+  min-height: 39px;
+  padding: 2.3px 10.3px;
   overflow-wrap: anywhere;
-  font-size: 14px;
 }
 
 .tag-filters button[aria-pressed='true'] {
@@ -381,6 +378,7 @@ onBeforeUnmount(() => {
 }
 
 .catalog-message button {
+  min-height: 34px;
   padding: 7px 12px;
 }
 

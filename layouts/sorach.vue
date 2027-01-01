@@ -96,6 +96,7 @@ body:has(.sorach-dialog[open]) {
 
 .sorach-shell {
   --sorach-gutter: 12px;
+  --sorach-header-padding: var(--sorach-gutter);
   --sorach-top: max(var(--sorach-gutter), env(safe-area-inset-top));
   --sorach-right: max(var(--sorach-gutter), env(safe-area-inset-right));
   --sorach-bottom: max(var(--sorach-gutter), env(safe-area-inset-bottom));
@@ -129,6 +130,7 @@ body:has(.sorach-dialog[open]) {
 @media screen and (min-width: 667px) {
   .sorach-shell {
     --sorach-gutter: 24px;
+    --sorach-header-padding: 16px;
   }
 }
 
