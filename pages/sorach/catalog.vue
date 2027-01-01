@@ -176,9 +176,10 @@ onBeforeUnmount(() => {
             @click="openVideo($event, video, index)">
             <picture>
               <source type="image/webp" :srcset="mediaUrl(coverPath(video.file, 'webp'))">
-              <img :src="mediaUrl(coverPath(video.file, 'jpg'))" :alt="video.title || 'Ролик'"
+              <img :src="mediaUrl(coverPath(video.file, 'jpg'))" :alt="video.title ? '' : 'Ролик'"
                 :loading="index < 8 ? 'eager' : 'lazy'" decoding="async">
             </picture>
+            <span v-if="video.title" class="cover-title">{{ video.title }}</span>
             <span v-if="watched.has(video.file)" class="watched-badge">
               <Icon name="check" />
               Просмотрено
@@ -206,12 +207,16 @@ onBeforeUnmount(() => {
   margin-bottom: calc(28px - var(--sorach-header-padding));
 }
 
+.filter-row,
+.cover-title {
+  font-size: clamp(13px, 4cqi, 16px);
+}
+
 .filter-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0 clamp(8px, 10cqi - 24px, 20px);
-  font-size: clamp(13px, 4cqi, 16px);
 }
 
 .filter-option {
@@ -354,6 +359,21 @@ onBeforeUnmount(() => {
   .cover-link:hover img {
     transform: scale(1.05);
   }
+}
+
+.cover-title {
+  position: absolute;
+  inset: auto 8px 7px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  color: white;
+  font-weight: 650;
+  line-height: 1.15;
+  letter-spacing: -0.025em;
+  filter: var(--sorach-caption-filter);
 }
 
 .watched-badge {

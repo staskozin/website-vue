@@ -96,7 +96,7 @@ onBeforeUnmount(() => controller?.destroy())
 
 .sp[data-caption='overlay'] .sp-caption {
   /* Тень снаружи прокручиваемого блока не обрезается по его границам. */
-  filter: drop-shadow(0 0 1px #000) drop-shadow(0 1px 0 #0008);
+  filter: var(--sorach-caption-filter);
 }
 
 .sp-actions {

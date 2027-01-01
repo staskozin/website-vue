@@ -104,6 +104,7 @@ body:has(.sorach-dialog[open]) {
   --sorach-bottom: max(var(--sorach-gutter), env(safe-area-inset-bottom));
   --sorach-left: max(var(--sorach-gutter), env(safe-area-inset-left));
   --sorach-theme-duration: 0ms;
+  --sorach-caption-filter: drop-shadow(0 0 1px #000) drop-shadow(0 1px 0 #0008);
   --sorach-paper: #eeeeee;
   --sorach-ink: #333333;
   --sorach-surface: #eaeae7;
