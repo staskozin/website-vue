@@ -279,13 +279,27 @@ onBeforeUnmount(stop)
   justify-content: flex-end;
 }
 
-.sp[data-caption='overlay'] .clip-title {
-  color: white;
+.sp[data-caption='overlay'] .clip-tags {
+  gap: 0;
+  margin-inline-start: -4px;
 }
 
 .sp[data-caption='overlay'] .clip-title,
-.sp[data-caption='overlay'] .clip-tags {
-  text-shadow: 0 1px 3px #000, 0 1px 9px #000, 0 0 15px #000;
+.sp[data-caption='overlay'] .clip-tags a {
+  color: white;
+}
+
+.sp[data-caption='overlay'] .clip-tags a {
+  display: block;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 1px 4px;
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.sp[data-caption='overlay'] .clip-tags a::before {
+  content: '#';
 }
 
 .sp[data-actions='overlay'] .clip-button {

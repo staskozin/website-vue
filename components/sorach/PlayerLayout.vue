@@ -93,6 +93,11 @@ onBeforeUnmount(() => controller?.destroy())
   text-align: right;
 }
 
+.sp[data-caption='overlay'] .sp-caption {
+  /* Тень снаружи прокручиваемого блока не обрезается по его границам. */
+  filter: drop-shadow(0 0 1px #000) drop-shadow(0 1px 0 #0008);
+}
+
 .sp-actions {
   bottom: var(--sp-actions-bottom, 56px);
   left: var(--sp-actions-x);
