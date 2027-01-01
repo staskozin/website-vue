@@ -244,7 +244,7 @@ onBeforeUnmount(() => {
     content: "";
     width: 4px;
     height: 8px;
-    border: solid #111;
+    border: solid var(--sorach-on-accent);
     border-width: 0 2px 2px 0;
     transform: translateY(-1px) rotate(45deg);
   }
