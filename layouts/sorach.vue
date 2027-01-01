@@ -9,17 +9,35 @@ type Theme = 'system' | 'light' | 'dark'
 const theme = ref<Theme>('system')
 const systemDark = ref(false)
 const dark = computed(() => theme.value === 'dark' || (theme.value === 'system' && systemDark.value))
+const animateTheme = ref(false)
 const dialog = useState<SorachDialog | null>('sorach:dialog', () => null)
 let colorScheme: MediaQueryList | undefined
 
 function syncSystemTheme() {
+  if (theme.value === 'system') animateTheme.value = false
   systemDark.value = colorScheme?.matches ?? false
 }
 
 function changeTheme(value: Theme) {
+  const wasDark = dark.value
   theme.value = value
+  animateTheme.value = wasDark !== dark.value
   writeBrowserValue('theme', value)
 }
+
+// До первой отрисовки выставляем те же атрибуты, которыми затем управляет Nuxt.
+useServerHead({
+  script: [{
+    innerHTML: `(() => {
+      let mode
+      try { mode = JSON.parse(localStorage.getItem('sorach:theme')) } catch {}
+      if (mode !== 'light' && mode !== 'dark') mode = 'system'
+      const root = document.documentElement
+      root.dataset.sorachTheme = mode
+      root.dataset.sorachDark = mode === 'dark' || (mode === 'system' && matchMedia('(prefers-color-scheme: dark)').matches)
+    })()`,
+  }],
+})
 
 onMounted(() => {
   const saved = readBrowserValue('theme')
@@ -27,6 +45,12 @@ onMounted(() => {
   colorScheme = window.matchMedia('(prefers-color-scheme: dark)')
   syncSystemTheme()
   colorScheme.addEventListener('change', syncSystemTheme)
+  useHead({
+    htmlAttrs: {
+      'data-sorach-theme': () => theme.value,
+      'data-sorach-dark': () => String(dark.value),
+    },
+  })
 })
 onBeforeUnmount(() => {
   colorScheme?.removeEventListener('change', syncSystemTheme)
@@ -39,8 +63,9 @@ useHead({
 </script>
 
 <template>
-  <div class="sorach-shell" :class="{ 'sorach-dark': dark }">
-    <SorachHeader :theme="theme" :dark="dark" @theme="changeTheme" @about="dialog = { kind: 'about' }" />
+  <div class="sorach-shell" :class="{ 'sorach-animate-theme': animateTheme }"
+    @transitionend.self="animateTheme = false">
+    <SorachHeader :theme="theme" @theme="changeTheme" @about="dialog = { kind: 'about' }" />
     <main class="sorach-main">
       <slot />
     </main>
@@ -50,22 +75,34 @@ useHead({
 </template>
 
 <style>
+/* Анимируем палитру один раз, включая цвета, которые наследуют дочерние элементы. */
+@property --sorach-paper { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --sorach-ink { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --sorach-surface { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --sorach-muted { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --sorach-border { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --sorach-post { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --sorach-accent { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --sorach-error { syntax: "<color>"; inherits: true; initial-value: transparent; }
+
 html:has(.sorach-dialog[open]),
 body:has(.sorach-dialog[open]) {
   overflow: hidden;
 }
 
 .sorach-shell {
-  --sorach-paper: #f7f7f7;
-  --sorach-ink: #202020;
+  --sorach-theme-duration: 0ms;
+  --sorach-paper: #eeeeee;
+  --sorach-ink: #333333;
   --sorach-surface: #eaeae7;
   --sorach-muted: #636360;
   --sorach-border: #d8d4cf;
   --sorach-post: #f1ebe3;
-  --sorach-link: #9d3700;
-  --sorach-accent: #ff8317;
+  --sorach-accent: #ff6600;
+  --sorach-error: #a31919;
   --background-color: var(--sorach-paper);
-  --link-color: var(--sorach-link);
+  --link-color: var(--sorach-accent);
+  --link-hover-color: #a74300;
   box-sizing: border-box;
   min-height: 100vh;
   min-height: 100dvh;
@@ -77,7 +114,20 @@ body:has(.sorach-dialog[open]) {
   color-scheme: light;
   font-size: 16px;
   line-height: 1.35;
-  transition: background-color 300ms cubic-bezier(.4, 0, .2, 1), color 300ms cubic-bezier(.4, 0, .2, 1);
+}
+
+.sorach-shell a {
+  transition: none;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sorach-animate-theme {
+    --sorach-theme-duration: 300ms;
+    transition-property: --sorach-paper, --sorach-ink, --sorach-surface, --sorach-muted,
+                         --sorach-border, --sorach-post, --sorach-accent, --sorach-error;
+    transition-duration: var(--sorach-theme-duration);
+    transition-timing-function: cubic-bezier(.4, 0, .2, 1);
+  }
 }
 
 .sorach-shell:has(.sorach-feed) {
@@ -97,19 +147,20 @@ body:has(.sorach-dialog[open]) {
   max-width: calc(100% - 24px);
 }
 
-.sorach-shell.sorach-dark {
-  --sorach-paper: #202020;
-  --sorach-ink: #eee;
+[data-sorach-dark="true"] .sorach-shell {
+  --sorach-paper: #15202b;
+  --sorach-ink: #cccccc;
   --sorach-surface: #393939;
   --sorach-muted: #bcbcbc;
   --sorach-border: #534c53;
   --sorach-post: #222638;
-  --sorach-link: #ffab66;
+  --sorach-accent: #c3672a;
+  --sorach-error: #ffad9a;
   color-scheme: dark;
 }
 
-.sorach-dark .consent-banner .error {
-  color: #ffad9a;
+.sorach-shell .consent-banner .error {
+  color: var(--sorach-error);
 }
 
 .sorach-main {
@@ -141,11 +192,5 @@ body:has(.sorach-dialog[open]) {
 
 .sorach-round:hover {
   border-color: var(--sorach-muted);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .sorach-shell {
-    transition: none;
-  }
 }
 </style>

@@ -130,7 +130,6 @@ watch(() => props.content, (content) => {
 }
 
 .post a {
-  color: var(--sorach-link);
   text-decoration: underline;
 }
 

@@ -258,7 +258,6 @@ onBeforeUnmount(stop)
   margin: 0;
   padding: 0;
   list-style: none;
-  color: var(--sorach-muted);
   font-size: 14px;
   line-height: 1.35;
 }
@@ -268,7 +267,6 @@ onBeforeUnmount(stop)
 }
 
 .clip-tags a {
-  color: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -281,9 +279,12 @@ onBeforeUnmount(stop)
   justify-content: flex-end;
 }
 
+.sp[data-caption='overlay'] .clip-title {
+  color: white;
+}
+
 .sp[data-caption='overlay'] .clip-title,
 .sp[data-caption='overlay'] .clip-tags {
-  color: white;
   text-shadow: 0 1px 3px #000, 0 1px 9px #000, 0 0 15px #000;
 }
 

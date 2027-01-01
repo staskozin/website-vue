@@ -223,10 +223,38 @@ onBeforeUnmount(() => {
 }
 
 .favorites-filter input {
-  accent-color: var(--sorach-link);
+  color: inherit;
+  accent-color: var(--sorach-accent);
   width: 16px;
   height: 16px;
   margin: 0;
+}
+
+/* Нативный фон флажка переключается мгновенно вместе с color-scheme. */
+@media (forced-colors: none) {
+  .favorites-filter input {
+    appearance: none;
+    display: grid;
+    place-content: center;
+    border: 1px solid var(--sorach-muted);
+    border-radius: 3px;
+    background: var(--sorach-paper);
+    cursor: pointer;
+  }
+
+  .favorites-filter input:checked {
+    border-color: var(--sorach-accent);
+    background: var(--sorach-accent);
+  }
+
+  .favorites-filter input:checked::before {
+    content: "";
+    width: 4px;
+    height: 8px;
+    border: solid #111;
+    border-width: 0 2px 2px 0;
+    transform: translateY(-1px) rotate(45deg);
+  }
 }
 
 .catalog-count {
@@ -267,9 +295,9 @@ onBeforeUnmount(() => {
 }
 
 .tag-filters button[aria-pressed='true'] {
-  border-color: var(--sorach-link);
+  border-color: var(--sorach-accent);
   background: var(--sorach-post);
-  color: var(--sorach-link);
+  color: var(--sorach-accent);
   box-shadow: inset 0 0 0 1px currentColor;
 }
 

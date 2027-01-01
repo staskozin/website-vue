@@ -6,7 +6,7 @@ import { isPlainLinkClick, useSorachCatalogTransfer } from './catalog-navigation
 
 type Theme = 'system' | 'light' | 'dark'
 
-defineProps<{ theme: Theme; dark: boolean }>()
+defineProps<{ theme: Theme }>()
 const emit = defineEmits<{ theme: [value: Theme]; about: [] }>()
 const router = useRouter()
 const transfer = useSorachCatalogTransfer()
@@ -51,7 +51,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsideClick
   <header class="sorach-header">
     <nav aria-label="Навигация Сорача">
       <a class="logo-link" href="/sorach" aria-label="Сорач — открыть случайный ролик">
-        <Logo :dark="dark" />
+        <Logo />
       </a>
       <NuxtLink v-slot="{ href, navigate, isExactActive }" :to="catalogTarget" custom>
         <a :href="href ?? undefined" class="nav-button catalog-link" :aria-current="isExactActive ? 'page' : undefined"
@@ -65,7 +65,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsideClick
       <button ref="trigger" type="button" class="sorach-round" aria-label="Тема оформления"
         :title="'Тема оформления — ' + themes.find(option => option.value === theme)?.label"
         :aria-controls="menuId" :aria-expanded="open" @click="open = !open">
-        <Icon :name="theme" />
+        <Icon v-for="option in themes" :key="option.value" :name="option.value" :class="option.value" />
       </button>
       <div v-show="open" :id="menuId" class="theme-menu" role="group" aria-label="Тема оформления">
         <button v-for="option in themes" :key="option.value" type="button"
@@ -117,21 +117,22 @@ nav {
   border-radius: 8px;
   background: transparent;
   padding: 0 clamp(3px, 0.9vw, 10px);
-  color: var(--sorach-ink);
+  color: var(--link-color);
   font: inherit;
   font-size: clamp(13px, 3.6vw, 16px);
   white-space: nowrap;
   cursor: pointer;
 }
 
-.nav-button:hover {
-  background: var(--sorach-surface);
-  color: var(--sorach-ink);
-}
-
 .catalog-link[aria-current='page'] {
   background: var(--sorach-surface);
-  color: var(--sorach-link);
+}
+
+@media (hover: hover) {
+  .nav-button:hover {
+    background: var(--sorach-surface);
+    color: var(--link-hover-color);
+  }
 }
 
 .theme-picker {
@@ -182,6 +183,12 @@ nav {
 .theme-picker > button {
   width: 40px;
   height: 40px;
+}
+
+[data-sorach-theme="dark"] .theme-picker > button svg:not(.dark),
+[data-sorach-theme="light"] .theme-picker > button svg:not(.light),
+html:not([data-sorach-theme="dark"], [data-sorach-theme="light"]) .theme-picker > button svg:not(.system) {
+  display: none;
 }
 
 @media (max-width: 380px) {

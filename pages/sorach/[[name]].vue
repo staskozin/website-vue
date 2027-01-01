@@ -385,13 +385,16 @@ onBeforeUnmount(() => {
   letter-spacing: -0.02em;
 }
 
+.sorach-message button {
+  color: var(--sorach-ink);
+}
+
 .sorach-message button,
 .sorach-message a {
   border: 1px solid var(--sorach-border);
   border-radius: 8px;
   padding: 8px 14px;
   background: var(--sorach-surface);
-  color: var(--sorach-ink);
   font: inherit;
   cursor: pointer;
 }

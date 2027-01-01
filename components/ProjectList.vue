@@ -15,7 +15,7 @@
         @pointerleave="sorachEyesClosed = false"
       >
         <div class="sorach-thumbnail">
-          <SorachLogo :dark="false" :eyes-closed="sorachEyesClosed" aria-hidden="true" />
+          <SorachLogo :eyes-closed="sorachEyesClosed" aria-hidden="true" />
         </div>
       </ProjectItem>
       <ProjectItem
