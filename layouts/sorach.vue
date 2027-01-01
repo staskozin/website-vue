@@ -84,6 +84,7 @@ useHead({
 @property --sorach-border { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --sorach-post { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --sorach-accent { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --sorach-tag-hover { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --sorach-on-accent { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --sorach-error { syntax: "<color>"; inherits: true; initial-value: transparent; }
 
@@ -116,6 +117,7 @@ body:has(.sorach-dialog[open]) {
   --background-color: var(--sorach-paper);
   --link-color: var(--sorach-accent);
   --link-hover-color: #a74300;
+  --sorach-tag-hover: var(--link-hover-color);
   box-sizing: border-box;
   min-height: 100vh;
   min-height: 100dvh;
@@ -165,7 +167,7 @@ body:has(.sorach-dialog[open]) {
     --sorach-theme-duration: 300ms;
     transition-property: --sorach-paper, --sorach-ink, --sorach-surface, --sorach-muted,
                          --sorach-border, --sorach-post, --sorach-accent, --sorach-on-accent,
-                         --sorach-error, --sorach-round-glow;
+                         --sorach-error, --sorach-round-glow, --sorach-tag-hover;
     transition-duration: var(--sorach-theme-duration);
     transition-timing-function: cubic-bezier(.4, 0, .2, 1);
   }
@@ -213,6 +215,7 @@ body:has(.sorach-dialog[open]) {
   --sorach-border: #534c53;
   --sorach-post: #222638;
   --sorach-accent: #c3672a;
+  --sorach-tag-hover: #ff8b12;
   --sorach-on-accent: #e6e6e6;
   --sorach-error: #ffad9a;
   color-scheme: dark;

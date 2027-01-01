@@ -254,8 +254,7 @@ onBeforeUnmount(stop)
 .clip-tags {
   display: flex;
   flex-wrap: wrap;
-  gap: 2px 8px;
-  margin: 0;
+  margin: 0 0 0 -4px;
   padding: 0;
   list-style: none;
   font-size: 14px;
@@ -267,8 +266,17 @@ onBeforeUnmount(stop)
 }
 
 .clip-tags a {
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  display: block;
+  box-sizing: border-box;
+  height: 100%;
+  padding: 1px 4px;
+  color: color-mix(in srgb, currentColor, var(--sorach-tag-hover) var(--sorach-hover));
+  text-decoration: none;
+  font-weight: 600;
+}
+
+.clip-tags a::before {
+  content: '#';
 }
 
 .clip-tags a:focus-visible {
@@ -279,27 +287,14 @@ onBeforeUnmount(stop)
   justify-content: flex-end;
 }
 
-.sp[data-caption='overlay'] .clip-tags {
-  gap: 0;
-  margin-inline-start: -4px;
+.sp[data-caption='left'] .clip-tags li:last-child a {
+  padding-right: 0;
 }
 
 .sp[data-caption='overlay'] .clip-title,
-.sp[data-caption='overlay'] .clip-tags a {
+.sp[data-caption='overlay'] .clip-tags {
+  --sorach-tag-hover: #ff8b12;
   color: white;
-}
-
-.sp[data-caption='overlay'] .clip-tags a {
-  display: block;
-  box-sizing: border-box;
-  height: 100%;
-  padding: 1px 4px;
-  text-decoration: none;
-  font-weight: 600;
-}
-
-.sp[data-caption='overlay'] .clip-tags a::before {
-  content: '#';
 }
 
 .sp-tiny .clip-title {

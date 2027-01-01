@@ -59,6 +59,7 @@ onBeforeUnmount(() => controller?.destroy())
 
 .sp-media {
   overflow: clip;
+  border-radius: 12px;
   left: var(--sp-video-x, 0);
   top: var(--sp-video-y, 0);
   width: var(--sp-video-w, 100%);
