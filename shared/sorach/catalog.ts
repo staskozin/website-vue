@@ -12,28 +12,37 @@ export function getCatalogTags(videos: SorachVideo[]) {
 
 type QueryValue = string | null | (string | null)[]
 
-export function readCatalogFilters(query: { tags?: QueryValue; liked?: QueryValue }) {
-  const tags = Array.isArray(query.tags) ? query.tags : [query.tags]
-  const selected = new Set(tags.flatMap(value => value?.split(',').filter(Boolean) ?? []))
-  const likedOnly = Array.isArray(query.liked) ? query.liked.includes('1') : query.liked === '1'
-  return { selected, likedOnly }
+function isEnabled(value: QueryValue | undefined) {
+  return Array.isArray(value) ? value.includes('1') : value === '1'
 }
 
-export function catalogLocation(tags: Iterable<string> = [], likedOnly = false) {
+export function readCatalogFilters(query: { tags?: QueryValue; liked?: QueryValue; unwatched?: QueryValue }) {
+  const tags = Array.isArray(query.tags) ? query.tags : [query.tags]
+  const selected = new Set(tags.flatMap(value => value?.split(',').filter(Boolean) ?? []))
+  return { selected, likedOnly: isEnabled(query.liked), hideWatched: isEnabled(query.unwatched) }
+}
+
+export function catalogLocation(tags: Iterable<string> = [], likedOnly = false, hideWatched = false) {
   return {
     path: '/sorach/catalog',
-    query: { tags: [...tags].join(',') || undefined, liked: likedOnly ? '1' : undefined },
+    query: {
+      tags: [...tags].join(',') || undefined,
+      liked: likedOnly ? '1' : undefined,
+      unwatched: hideWatched ? '1' : undefined,
+    },
   }
 }
 
 export function filterCatalog(
   videos: SorachVideo[],
-  { selected, likedOnly }: ReturnType<typeof readCatalogFilters>,
+  { selected, likedOnly, hideWatched }: ReturnType<typeof readCatalogFilters>,
   liked: ReadonlySet<string>,
+  watched: ReadonlySet<string>,
 ) {
   return videos.filter(video =>
     (!selected.size || video.tags.some(tag => selected.has(tag))) &&
-    (!likedOnly || liked.has(video.file)),
+    (!likedOnly || liked.has(video.file)) &&
+    (!hideWatched || !watched.has(video.file)),
   )
 }
 

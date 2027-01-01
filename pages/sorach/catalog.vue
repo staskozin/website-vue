@@ -41,7 +41,7 @@ const filterTags = computed(() => [
   ...tags.value,
   ...[...filters.value.selected].filter(tag => !tags.value.includes(tag)),
 ])
-const visibleVideos = computed(() => filterCatalog(videos.value, filters.value, liked.value))
+const visibleVideos = computed(() => filterCatalog(videos.value, filters.value, liked.value, watched.value))
 
 let request: AbortController | undefined
 
@@ -104,14 +104,15 @@ async function restoreCover() {
 }
 
 function toggleTag(tag: string) {
-  const { selected, likedOnly } = readCatalogFilters(router.currentRoute.value.query)
+  const { selected, likedOnly, hideWatched } = readCatalogFilters(router.currentRoute.value.query)
   if (!selected.delete(tag)) selected.add(tag)
-  void router.push(catalogLocation(selected, likedOnly))
+  void router.push(catalogLocation(selected, likedOnly, hideWatched))
 }
 
-function toggleLiked(event: Event) {
-  const { selected } = readCatalogFilters(router.currentRoute.value.query)
-  void router.push(catalogLocation(selected, (event.target as HTMLInputElement).checked))
+function toggleFilter(key: 'likedOnly' | 'hideWatched', event: Event) {
+  const next = readCatalogFilters(router.currentRoute.value.query)
+  next[key] = (event.target as HTMLInputElement).checked
+  void router.push(catalogLocation(next.selected, next.likedOnly, next.hideWatched))
 }
 
 function syncStorage(event?: StorageEvent) {
@@ -147,9 +148,13 @@ onBeforeUnmount(() => {
           </button>
         </div>
         <div class="filter-row">
-          <label class="favorites-filter">
-            <input type="checkbox" :checked="filters.likedOnly" @change="toggleLiked">
+          <label class="filter-option">
+            <input type="checkbox" :checked="filters.likedOnly" @change="toggleFilter('likedOnly', $event)">
             Только избранное
+          </label>
+          <label class="filter-option">
+            <input type="checkbox" :checked="filters.hideWatched" @change="toggleFilter('hideWatched', $event)">
+            Скрыть просмотренные
           </label>
           <p class="catalog-count" role="status">
             <span class="sr-only">Роликов </span>{{ visibleVideos.length }} из {{ videos.length }}
@@ -197,20 +202,21 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
-  gap: 0 14px;
+  gap: 0 clamp(8px, 10vw - 24px, 20px);
 }
 
-.favorites-filter {
+.filter-option {
   --checkbox-size: 16px;
   display: inline-flex;
   align-items: center;
-  gap: 7.5px;
+  gap: clamp(4px, 5vw - 12px, 7.5px);
+  font-size: clamp(13px, 4vw, 16px);
   min-height: calc(var(--checkbox-size) + 2 * var(--sorach-header-padding));
   cursor: pointer;
 }
 
-.favorites-filter input {
+.filter-option input {
+  flex: none;
   color: inherit;
   accent-color: var(--sorach-accent);
   width: var(--checkbox-size);
@@ -220,7 +226,7 @@ onBeforeUnmount(() => {
 
 /* Нативный фон флажка переключается мгновенно вместе с color-scheme. */
 @media (forced-colors: none) {
-  .favorites-filter input {
+  .filter-option input {
     appearance: none;
     display: grid;
     place-content: center;
@@ -230,12 +236,12 @@ onBeforeUnmount(() => {
     cursor: pointer;
   }
 
-  .favorites-filter input:checked {
+  .filter-option input:checked {
     border-color: var(--sorach-accent);
     background: var(--sorach-accent);
   }
 
-  .favorites-filter input:checked::before {
+  .filter-option input:checked::before {
     content: "";
     width: 4px;
     height: 8px;
@@ -246,10 +252,12 @@ onBeforeUnmount(() => {
 }
 
 .catalog-count {
-  margin: 0;
+  min-width: 9ch;
+  margin: 0 0 0 auto;
   color: var(--sorach-muted);
   font-size: 14px;
   font-variant-numeric: tabular-nums;
+  text-align: right;
 }
 
 .tag-filters {

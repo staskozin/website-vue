@@ -23,15 +23,29 @@ test('catalog sorts by file ID and keeps that order when tags match by OR', () =
   assert.deepEqual(collection, [both, other, cat, dog])
   assert.deepEqual(getCatalogTags(collection), ['коты', 'музыка', 'собаки'])
   const filters = readCatalogFilters({ tags: 'коты,собаки' })
-  assert.deepEqual(filterCatalog(sorted, filters, new Set()), [cat, dog, both])
+  assert.deepEqual(filterCatalog(sorted, filters, new Set(), new Set([dog.file])), [cat, dog, both])
 })
 
 test('favorites intersect tag results and can leave an empty catalog', () => {
   const sorted = sortCatalog(collection)
   const filters = readCatalogFilters({ tags: 'коты,собаки', liked: '1' })
-  assert.deepEqual(filterCatalog(sorted, filters, new Set([dog.file, both.file, other.file])), [dog, both])
-  assert.deepEqual(filterCatalog(sorted, filters, new Set()), [])
-  assert.deepEqual(filterCatalog(sorted, readCatalogFilters({ tags: 'другой тег' }), new Set()), [])
+  assert.deepEqual(filterCatalog(sorted, filters, new Set([dog.file, both.file, other.file]), new Set()), [dog, both])
+  assert.deepEqual(filterCatalog(sorted, filters, new Set(), new Set()), [])
+  assert.deepEqual(filterCatalog(sorted, readCatalogFilters({ tags: 'другой тег' }), new Set(), new Set()), [])
+})
+
+test('hiding watched videos respects tags, favorites and the current viewing round', () => {
+  const sorted = sortCatalog(collection)
+  const watched = new Set([dog.file])
+  const liked = new Set([dog.file, both.file, other.file])
+  const unwatched = readCatalogFilters({ unwatched: '1' })
+  assert.deepEqual(filterCatalog(sorted, unwatched, liked, watched), [cat, both, other])
+  const combined = readCatalogFilters({ tags: 'коты,собаки', liked: '1', unwatched: '1' })
+  assert.deepEqual(filterCatalog(sorted, combined, liked, watched), [both])
+  watched.add(both.file)
+  assert.deepEqual(filterCatalog(sorted, combined, liked, watched), [])
+  watched.clear()
+  assert.deepEqual(filterCatalog(sorted, combined, liked, watched), [dog, both])
 })
 
 test('Vue Router restores Cyrillic filters from the catalog address', () => {
@@ -39,17 +53,19 @@ test('Vue Router restores Cyrillic filters from the catalog address', () => {
     history: createMemoryHistory(),
     routes: [{ path: '/sorach/catalog', component: {} }],
   })
-  const outgoing = router.resolve(catalogLocation(['коты', 'собаки'], true))
+  const outgoing = router.resolve(catalogLocation(['коты', 'собаки'], true, true))
   assert.match(outgoing.fullPath, /%D0%BA/)
   const incoming = router.resolve(outgoing.fullPath)
   assert.deepEqual(readCatalogFilters(incoming.query), {
     selected: new Set(['коты', 'собаки']),
     likedOnly: true,
+    hideWatched: true,
   })
   assert.equal(router.resolve(catalogLocation()).fullPath, '/sorach/catalog')
   assert.deepEqual(readCatalogFilters(router.resolve(catalogLocation(['коты'])).query), {
     selected: new Set(['коты']),
     likedOnly: false,
+    hideWatched: false,
   })
 })
 
