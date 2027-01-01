@@ -118,6 +118,8 @@ body:has(.sorach-dialog[open]) {
   --link-color: var(--sorach-accent);
   --link-hover-color: #a74300;
   --sorach-tag-hover: var(--link-hover-color);
+  /* Шапка и фильтры учитывают ширину, занятую полосой прокрутки. */
+  container-type: inline-size;
   box-sizing: border-box;
   min-height: 100vh;
   min-height: 100dvh;

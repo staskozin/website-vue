@@ -210,15 +210,15 @@ onBeforeUnmount(() => {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 clamp(8px, 10vw - 24px, 20px);
-  font-size: clamp(13px, 4vw, 16px);
+  gap: 0 clamp(8px, 10cqi - 24px, 20px);
+  font-size: clamp(13px, 4cqi, 16px);
 }
 
 .filter-option {
   --checkbox-size: 16px;
   display: inline-flex;
   align-items: center;
-  gap: clamp(4px, 5vw - 12px, 7.5px);
+  gap: clamp(4px, 5cqi - 12px, 7.5px);
   min-height: calc(var(--checkbox-size) + 2 * var(--sorach-header-padding));
   cursor: pointer;
 }

@@ -91,7 +91,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsideClick
 }
 
 nav {
-  --item-padding: clamp(3px, 4vw - 10px, 16px);
+  --item-padding: clamp(3px, 4cqi - 10px, 16px);
   /* На узких экранах крайняя ссылка остаётся поверх расширенной зоны переключателя. */
   z-index: 1;
   display: flex;
@@ -116,7 +116,7 @@ nav > :focus-visible {
 
 .logo-link {
   flex: 0 0 auto;
-  width: clamp(60px, 18vw, 156px);
+  width: clamp(60px, 18cqi, 156px);
   padding-left: var(--sorach-left);
   color: var(--sorach-ink);
 }
@@ -131,7 +131,7 @@ nav > :focus-visible {
   background: transparent;
   color: var(--link-color);
   font: inherit;
-  font-size: clamp(13px, 4vw, 18px);
+  font-size: clamp(13px, 4cqi, 18px);
   white-space: nowrap;
   cursor: pointer;
 }
