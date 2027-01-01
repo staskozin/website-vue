@@ -28,8 +28,7 @@ function applyPlayerLayout(root: HTMLElement, layout: Layout) {
 
   root.dataset.caption = layout.captionPosition
   root.dataset.actions = layout.actionsPosition
-  // Кнопкам листания хватает более узкого поля, чем ряду действий.
-  root.classList.toggle('sp-nav-overlay', video.x < 54)
+  root.classList.toggle('sp-nav-overlay', layout.overlayNavCenter !== null)
   root.classList.toggle('sp-horizontal', layout.horizontal)
   root.classList.toggle('sp-phone', layout.phone)
   root.classList.toggle('sp-tiny', layout.tiny)
@@ -67,9 +66,14 @@ export function createPlayerLayout(
     if (!result) return
     applyPlayerLayout(root, result)
 
-    // Стрелки — сосед плеера. На кадре выравниваем их по правому краю кнопок действий.
+    // Стрелки и плеер получают общие координаты через контейнер ленты.
     const actionsRight = width - result.actionsX - result.actionsWidth
     feed?.style.setProperty('--sp-actions-right', actionsRight + 'px')
+    if (result.overlayNavCenter !== null) {
+      feed?.style.setProperty('--sp-nav-center', result.overlayNavCenter + 'px')
+    } else {
+      feed?.style.removeProperty('--sp-nav-center')
+    }
   }
 
   const observer = new ResizeObserver(update)
@@ -82,6 +86,7 @@ export function createPlayerLayout(
     destroy() {
       observer.disconnect()
       feed?.style.removeProperty('--sp-actions-right')
+      feed?.style.removeProperty('--sp-nav-center')
     },
   }
 }

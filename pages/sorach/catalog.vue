@@ -274,7 +274,8 @@ onBeforeUnmount(() => {
 
 .tag-filters button {
   min-height: 39px;
-  padding: 2.3px 10.3px;
+  /* Поднимаем подпись на 2px, чтобы центрировать строчные буквы. */
+  padding: 0.3px 10.3px 4.3px;
   overflow-wrap: anywhere;
 }
 

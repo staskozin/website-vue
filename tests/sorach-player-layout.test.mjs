@@ -24,9 +24,25 @@ test('checks desktop gutters independently', () => {
   const wide = layout({ containerWidth: 1440, containerHeight: 900 })
   assert.equal(wide.captionPosition, 'left')
   assert.equal(wide.actionsPosition, 'right')
+  assert.equal(wide.overlayNavCenter, null)
   const narrow = layout({ containerWidth: 720, containerHeight: 900 })
   assert.equal(narrow.captionPosition, 'overlay')
   assert.equal(narrow.actionsPosition, 'right')
+})
+
+test('keeps both arrows inside a landscape video in a tall window', () => {
+  for (const actionCount of [2, 3]) {
+    const actionsHeight = actionCount * 48 + (actionCount - 1) * 12
+    const { video, overlayNavCenter, actionsBottom } = layout({
+      containerWidth: 859, containerHeight: 1223, videoWidth: 1280, videoHeight: 704,
+      actionCount, actionsHeight,
+    })
+    const halfNav = (2 * 46 + 10) / 2
+    const actionsTop = 1223 - actionsBottom - actionsHeight
+    assert.ok(overlayNavCenter - halfNav > video.y)
+    assert.ok(overlayNavCenter + halfNav < actionsTop)
+    assert.equal(overlayNavCenter, (video.y + actionsTop) / 2)
+  }
 })
 
 test('uses the full left gutter between the caption insets on wide screens', () => {

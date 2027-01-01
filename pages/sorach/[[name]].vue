@@ -340,13 +340,13 @@ onBeforeUnmount(() => {
   /* Оставляем место для столбца действий и штатной полосы перемотки. */
   @container (width < 1140px) and (height > 550px) {
     .sp[data-actions='overlay'] ~ .feed-nav {
-      top: 30%;
+      top: var(--sp-nav-center, 30%);
     }
   }
 
   @container (height <= 580px) {
     .feed-nav {
-      top: 30%;
+      top: var(--sp-nav-center, 30%);
       gap: 6px;
     }
 

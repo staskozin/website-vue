@@ -59,9 +59,14 @@ export function calculatePlayerLayout({
   // Место для штатных контролов нужно только элементам поверх видео.
   const overlayBottom = videoBottom + Math.min(56, height / 3)
   const captionBottom = left ? videoBottom : overlayBottom
+  // Для стрелок хватает более узкого поля, чем для кнопок действий.
+  // Внутри кадра центрируем их в свободном месте над кнопками.
+  const actionsTop = h - overlayBottom - actionsHeight
+  const overlayNavCenter = gutter < 54 ? (top + actionsTop) / 2 : null
 
   return {
     video: { x: gutter, y: top, width, height },
+    overlayNavCenter,
     captionPosition: below ? 'below' : left ? 'left' : 'overlay',
     actionsPosition: below ? 'below' : outside ? 'right' : 'overlay',
     captionWidth: left ? sideWidth : Math.max(0, rowWidth - 2 * pad - reserve),
