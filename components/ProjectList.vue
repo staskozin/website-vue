@@ -14,9 +14,7 @@
         @pointerenter="sorachEyesClosed = $event.pointerType !== 'touch'"
         @pointerleave="sorachEyesClosed = false"
       >
-        <div class="sorach-thumbnail">
-          <SorachLogo :eyes-closed="sorachEyesClosed" aria-hidden="true" />
-        </div>
+        <SorachLogo class="sorach-thumbnail" :eyes-closed="sorachEyesClosed" aria-hidden="true" />
       </ProjectItem>
       <ProjectItem
         v-else
@@ -60,7 +58,7 @@ const sorachEyesClosed = ref(false)
 const items: Item[] = [
   {
     href: '/sorach',
-    text: 'Сорач',
+    text: 'Коллекция нейровидосов с\xa0Двача',
     thumbnail: 'sorach'
   },
   {
@@ -161,13 +159,6 @@ const items: Item[] = [
 
 <style scoped>
 .sorach-thumbnail {
-  display: grid;
-  place-items: center;
-  box-sizing: border-box;
-  aspect-ratio: 4 / 3;
-  padding: 12%;
-  border-radius: .67em;
-  background: #f5f5f5;
   color: var(--text-color);
 }
 </style>
