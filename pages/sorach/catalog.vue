@@ -42,6 +42,16 @@ const filterTags = computed(() => [
   ...[...filters.value.selected].filter(tag => !tags.value.includes(tag)),
 ])
 const visibleVideos = computed(() => filterCatalog(videos.value, filters.value, liked.value, watched.value))
+const plural = new Intl.PluralRules('ru')
+const catalogCount = computed(() => {
+  const total = videos.value.length
+  const { selected, likedOnly, hideWatched } = filters.value
+  if (selected.size || likedOnly || hideWatched) return `Найдено ${visibleVideos.value.length} из ${total}`
+
+  const form = plural.select(total)
+  const noun = form === 'one' ? 'ролик' : form === 'few' ? 'ролика' : 'роликов'
+  return `${total} ${noun}`
+})
 
 let request: AbortController | undefined
 
@@ -156,9 +166,7 @@ onBeforeUnmount(() => {
             <input type="checkbox" :checked="filters.hideWatched" @change="toggleFilter('hideWatched', $event)">
             Скрыть просмотренные
           </label>
-          <p class="catalog-count" role="status">
-            <span class="sr-only">Роликов </span>{{ visibleVideos.length }} из {{ videos.length }}
-          </p>
+          <p class="catalog-count" role="status">{{ catalogCount }}</p>
         </div>
       </div>
 
@@ -203,6 +211,7 @@ onBeforeUnmount(() => {
   flex-wrap: wrap;
   align-items: center;
   gap: 0 clamp(8px, 10vw - 24px, 20px);
+  font-size: clamp(13px, 4vw, 16px);
 }
 
 .filter-option {
@@ -210,7 +219,6 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   gap: clamp(4px, 5vw - 12px, 7.5px);
-  font-size: clamp(13px, 4vw, 16px);
   min-height: calc(var(--checkbox-size) + 2 * var(--sorach-header-padding));
   cursor: pointer;
 }
@@ -252,12 +260,19 @@ onBeforeUnmount(() => {
 }
 
 .catalog-count {
-  min-width: 9ch;
-  margin: 0 0 0 auto;
+  margin: 0;
+  padding-left: 20px;
+  border-left: 1px solid var(--sorach-border);
   color: var(--sorach-muted);
-  font-size: 14px;
   font-variant-numeric: tabular-nums;
-  text-align: right;
+}
+
+@media (width < 590px) {
+  .catalog-count {
+    flex-basis: 100%;
+    padding: 0 0 4px;
+    border-left: 0;
+  }
 }
 
 .tag-filters {
@@ -386,15 +401,5 @@ onBeforeUnmount(() => {
 .catalog-message button {
   min-height: 34px;
   padding: 7px 12px;
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  margin: -1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 </style>
