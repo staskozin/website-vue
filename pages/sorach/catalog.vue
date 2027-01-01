@@ -160,10 +160,12 @@ onBeforeUnmount(() => {
         <div class="filter-row">
           <label class="filter-option">
             <input type="checkbox" :checked="filters.likedOnly" @change="toggleFilter('likedOnly', $event)">
+            <Icon name="check" />
             Только избранное
           </label>
           <label class="filter-option">
             <input type="checkbox" :checked="filters.hideWatched" @change="toggleFilter('hideWatched', $event)">
+            <Icon name="check" />
             Скрыть просмотренные
           </label>
           <p class="catalog-count" role="status">{{ catalogCount }}</p>
@@ -221,6 +223,7 @@ onBeforeUnmount(() => {
 
 .filter-option {
   --checkbox-size: 16px;
+  position: relative;
   display: inline-flex;
   align-items: center;
   gap: clamp(4px, 5cqi - 12px, 7.5px);
@@ -237,12 +240,14 @@ onBeforeUnmount(() => {
   margin: 0;
 }
 
+.filter-option svg {
+  display: none;
+}
+
 /* Нативный фон флажка переключается мгновенно вместе с color-scheme. */
 @media (forced-colors: none) {
   .filter-option input {
     appearance: none;
-    display: grid;
-    place-content: center;
     border: 1px solid var(--sorach-muted);
     border-radius: 3px;
     background: var(--sorach-paper);
@@ -254,13 +259,14 @@ onBeforeUnmount(() => {
     background: var(--sorach-accent);
   }
 
-  .filter-option input:checked::before {
-    content: "";
-    width: 4px;
-    height: 8px;
-    border: solid var(--sorach-on-accent);
-    border-width: 0 2px 2px 0;
-    transform: translateY(-1px) rotate(45deg);
+  .filter-option input:checked + svg {
+    display: block;
+    position: absolute;
+    left: 0;
+    width: var(--checkbox-size);
+    height: var(--checkbox-size);
+    color: var(--sorach-on-accent);
+    pointer-events: none;
   }
 }
 

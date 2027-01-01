@@ -221,7 +221,7 @@ onBeforeUnmount(stop)
       <button type="button" class="sorach-round clip-button clip-heart" :aria-pressed="liked"
         aria-label="Избранное" :title="liked ? 'Убрать из избранного' : 'В избранное'"
         @click="emit('like', presentation)">
-        <Icon name="heart" />
+        <Icon :name="liked ? 'heartFilled' : 'heart'" />
       </button>
       <button v-if="clip.description" type="button" class="sorach-round clip-button"
         aria-label="Описание ролика" title="Описание ролика" @click="describe">
@@ -307,7 +307,6 @@ onBeforeUnmount(stop)
 
 .clip-heart[aria-pressed='true'] svg {
   color: #e94d41;
-  fill: currentColor;
 }
 
 .copy-status {
