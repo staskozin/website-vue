@@ -314,7 +314,7 @@ html:has(.sorach-shell) {
 
 .clip-tools .sorach-round,
 .sp[data-actions='overlay'] .clip-button,
-.sp-nav-overlay:not([hidden]) ~ .feed-nav .sorach-round {
+.feed-track:has(> .sp-nav-overlay:not([hidden])) ~ .feed-nav .sorach-round {
   --round-base: #2d2d30db;
   --round-icon: white;
   --sorach-round-glow: #ffffff0e;

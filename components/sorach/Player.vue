@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Icon from './Icon.vue'
+import ClipCover from './ClipCover.vue'
 import PlayerLayout from './PlayerLayout.vue'
 import PlayerTools from './PlayerTools.vue'
 import SeekBar from './SeekBar.vue'
@@ -26,6 +27,7 @@ const origin = ref(useRequestURL().origin)
 const coarsePointer = ref(false)
 const dialog = useState<SorachDialog | null>('sorach:dialog', () => null)
 const src = computed(() => props.clip && mediaUrl(props.clip.file))
+const frameReady = ref(false)
 const shareUrl = computed(() => props.clip && new URL(videoPath(props.clip.file), origin.value).href)
 const useNativeShare = computed(() => {
   if (!coarsePointer.value || typeof navigator.share !== 'function') return false
@@ -74,10 +76,19 @@ function restoreSound(element: HTMLVideoElement) {
   captureSound(element)
 }
 
+function coverDimensions(width: number, height: number) {
+  if (video.value?.videoWidth) return
+  videoWidth.value = width
+  videoHeight.value = height
+}
+
 function readMetadata() {
   if (!active || !video.value) return
-  videoWidth.value = video.value.videoWidth
-  videoHeight.value = video.value.videoHeight
+  if (video.value.videoWidth && video.value.videoHeight) {
+    videoWidth.value = video.value.videoWidth
+    videoHeight.value = video.value.videoHeight
+  }
+  if (video.value.readyState >= HTMLMediaElement.HAVE_CURRENT_DATA) frameReady.value = true
   duration.value = Number.isFinite(video.value.duration) ? video.value.duration : 0
 }
 
@@ -90,6 +101,7 @@ function playing() {
     return
   }
   paused.value = false
+  frameReady.value = true
   if (!hasPlayed.value) {
     hasPlayed.value = true
     emit('played', props.presentation)
@@ -246,6 +258,7 @@ const clipSources = [src, () => props.presentation] as const
 watch(clipSources, () => {
   stopClip()
   hasPlayed.value = false
+  frameReady.value = false
   resumeAfterDialog = false
   paused.value = true
   indicator.value = undefined
@@ -281,8 +294,13 @@ onBeforeUnmount(() => {
       <div class="clip-frame" :style="{ '--ratio': videoWidth / videoHeight || 1 }">
         <video ref="video" :src="src" loop playsinline preload="metadata"
           :aria-label="clip?.title || 'Ролик Сорача'" @loadedmetadata="readMetadata" @resize="readMetadata"
+          @loadeddata="readMetadata"
           @durationchange="readMetadata" @playing="playing" @pause="syncPlayback" @play="syncPlayback"
           @volumechange="rememberSound" @error="video?.error && failed()" />
+
+        <!-- Safari может убрать poster сразу при play(), до появления кадра. -->
+        <ClipCover v-if="clip && !frameReady" class="clip-cover" :file="clip.file"
+          @dimensions="coverDimensions" />
 
         <button type="button" class="clip-play" :aria-label="paused ? 'Воспроизвести' : 'Пауза'"
           aria-keyshortcuts="Space" @click="togglePlayback">
@@ -339,7 +357,8 @@ onBeforeUnmount(() => {
 <style scoped>
 .clip-screen,
 .clip-frame,
-video {
+video,
+.clip-cover {
   display: block;
   width: 100%;
   height: 100%;
@@ -361,12 +380,19 @@ video {
   height: min(100vh, 100vw / var(--ratio));
 }
 
-video {
+.clip-cover {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+video,
+.clip-cover {
   object-fit: contain;
   border-radius: var(--sp-radius);
 }
 
-.sp-phone .clip-screen:not(:fullscreen) video {
+.sp-phone .clip-screen:not(:fullscreen) :is(video, .clip-cover) {
   object-fit: cover;
 }
 

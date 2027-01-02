@@ -29,7 +29,6 @@ function applyPlayerLayout(root: HTMLElement, layout: Layout) {
 
   root.dataset.caption = layout.captionPosition
   root.dataset.actions = layout.actionsPosition
-  root.classList.toggle('sp-nav-overlay', layout.overlayNavCenter !== null)
   root.classList.toggle('sp-horizontal', layout.horizontal)
   root.classList.toggle('sp-phone', layout.phone)
   root.classList.toggle('sp-tiny', layout.tiny)
@@ -55,7 +54,8 @@ export function createPlayerLayout(
 
     // Подставляем размеры области до получения метаданных. Видеокадр
     // сохраняет собственные пропорции благодаря object-fit.
-    if (!input.videoWidth || !input.videoHeight) {
+    const hasDimensions = input.videoWidth > 0 && input.videoHeight > 0
+    if (!hasDimensions) {
       input.videoWidth = width
       input.videoHeight = height
     }
@@ -74,7 +74,10 @@ export function createPlayerLayout(
     if (!result) return
     applyPlayerLayout(root, result)
 
-    // Стрелки и плеер получают общие координаты через контейнер ленты.
+    // Стрелки остаются на месте, пока обложка или видео не дадут реальные
+    // пропорции. Временная раскладка на всю область сдвинула бы их внутрь кадра.
+    if (!hasDimensions) return
+    root.classList.toggle('sp-nav-overlay', result.overlayNavCenter !== null)
     const actionsRight = width - result.actionsX - result.actionsWidth
     feed?.style.setProperty('--sp-actions-right', actionsRight + 'px')
     if (result.overlayNavCenter !== null) {

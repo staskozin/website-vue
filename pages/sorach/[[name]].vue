@@ -1,8 +1,10 @@
 <script setup lang="ts">
 import Player from '../../components/sorach/Player.vue'
+import ClipCover from '../../components/sorach/ClipCover.vue'
 import Icon from '../../components/sorach/Icon.vue'
 import { useSorachCatalogTransfer } from '../../components/sorach/catalog-navigation'
 import { createFeedGestures } from '../../components/sorach/feed-gestures'
+import { createFeedMotion } from '../../components/sorach/feed-motion'
 import {
   addWatched,
   coverPath,
@@ -122,8 +124,43 @@ const watched = ref<string[]>([])
 const liked = ref<string[]>([])
 const isLiked = computed(() => current.value ? liked.value.includes(current.value.file) : false)
 const dialog = useState<SorachDialog | null>('sorach:dialog', () => null)
-const gestures = createFeedGestures(slide, () =>
-  !!dialog.value || (view.value !== 'video' && view.value !== 'finished' && view.value !== 'video-error'),
+const track = useTemplateRef('track')
+const overlay = useTemplateRef('overlay')
+let motion: ReturnType<typeof createFeedMotion> | undefined
+
+// До подтверждения свайпа соседние позиции не попадают в историю. Сохраняем
+// случайное число, чтобы первый playing не заменил уже показанную обложку.
+const nextDraw = ref<number>()
+const previous = computed(() => moveFeed(feed.value, -1, chooseNext))
+const following = computed(() => {
+  const draw = nextDraw.value
+  if (draw === undefined) return feed.value
+  return moveFeed(feed.value, 1, exclude => chooseNext(exclude, () => draw))
+})
+
+function neighbor(direction: -1 | 1) {
+  return direction === 1 ? following.value : previous.value
+}
+
+const directions = [-1, 1] as const
+const previews = computed(() => {
+  if (nextDraw.value === undefined) return []
+  return directions.flatMap(direction => {
+    const next = neighbor(direction)
+    if (next === feed.value) return []
+    const file = next.position === null ? undefined : next.files[next.position]
+    return [{ direction, file }]
+  })
+})
+
+const gestures = createFeedGestures(
+  slide,
+  () => !!dialog.value || (view.value !== 'video' && view.value !== 'finished' && view.value !== 'video-error'),
+  distance => {
+    if (!distance) return motion?.settle()
+    const available = neighbor(distance < 0 ? 1 : -1) !== feed.value
+    motion?.drag(available ? distance : 0)
+  },
 )
 
 useHead({
@@ -162,18 +199,21 @@ const messages: Partial<Record<View, string>> = {
 
 function showFeedPosition(next: SorachFeed) {
   presentation.value++
+  nextDraw.value = Math.random()
   feed.value = next
   view.value = current.value ? 'video' : 'finished'
   void router.replace({ path: current.value ? videoPath(current.value.file) : SORACH_PATH })
 }
 
-function chooseNext(exclude?: string) {
-  return getRandomVideo(videos.value, watched.value, exclude)?.file
+function chooseNext(exclude?: string, random = Math.random) {
+  return getRandomVideo(videos.value, watched.value, exclude, random)?.file
 }
 
 function slide(direction: -1 | 1) {
-  const next = moveFeed(feed.value, direction, chooseNext)
-  if (next !== feed.value) showFeedPosition(next)
+  const next = neighbor(direction)
+  if (next === feed.value) return motion?.settle()
+  motion?.settle(direction)
+  showFeedPosition(next)
 }
 
 async function openFeed() {
@@ -209,7 +249,10 @@ function markWatched(id: number) {
 }
 
 function failVideo(id: number) {
-  if (activePresentation(id)) view.value = 'video-error'
+  if (!activePresentation(id)) return
+  gestures.cancelSwipe()
+  motion?.reset()
+  view.value = 'video-error'
 }
 
 function toggleLike(id: number) {
@@ -240,13 +283,18 @@ function syncStorage(event: StorageEvent) {
 }
 
 watch(dialog, (opened) => {
-  if (opened) gestures.cancelSwipe()
+  if (opened) {
+    gestures.cancelSwipe()
+    motion?.reset()
+  }
 }, { flush: 'sync' })
 
 onBeforeMount(() => {
   watched.value = readVideoFiles('watched')
 })
 onMounted(() => {
+  if (track.value && overlay.value) motion = createFeedMotion(track.value, overlay.value)
+  nextDraw.value = Math.random()
   liked.value = readVideoFiles('liked')
   window.addEventListener('storage', syncStorage)
   window.addEventListener('keydown', gestures.keydown, true)
@@ -254,6 +302,7 @@ onMounted(() => {
 })
 onBeforeUnmount(() => {
   active = false
+  motion?.reset()
   window.removeEventListener('storage', syncStorage)
   window.removeEventListener('keydown', gestures.keydown, true)
 })
@@ -261,16 +310,25 @@ onBeforeUnmount(() => {
 
 <template>
   <div class="sorach-feed" @wheel="gestures.wheel" @touchstart.passive="gestures.startSwipe"
+    @touchmove="gestures.moveSwipe"
     @touchend="gestures.endSwipe" @touchcancel="gestures.cancelSwipe">
-    <Player v-if="feed.files.length" :clip="view === 'video' ? current : undefined"
-      :liked="isLiked" :presentation="presentation"
-      @played="markWatched" @failed="failVideo" @like="toggleLike" />
-    <div v-if="view !== 'video'" class="sorach-message" aria-live="polite">
-      <h1>{{ messages[view] }}</h1>
-      <button v-if="view === 'finished'" type="button" @click="restart">Начать заново</button>
-      <a v-else-if="view === 'unavailable'" href="/sorach">Открыть ленту</a>
-      <button v-else-if="view !== 'loading'" type="button" @click="retry">Повторить попытку</button>
+    <div ref="track" class="feed-track">
+      <Player v-if="feed.files.length" :clip="view === 'video' ? current : undefined"
+        :liked="isLiked" :presentation="presentation"
+        @played="markWatched" @failed="failVideo" @like="toggleLike" />
+      <div v-if="view !== 'video'" class="sorach-message" aria-live="polite">
+        <h1>{{ messages[view] }}</h1>
+        <button v-if="view === 'finished'" type="button" @click="restart">Начать заново</button>
+        <a v-else-if="view === 'unavailable'" href="/sorach">Открыть ленту</a>
+        <button v-else-if="view !== 'loading'" type="button" @click="retry">Повторить попытку</button>
+      </div>
+      <div v-for="{ direction, file } in previews" :key="direction" class="feed-preview"
+        :class="{ previous: direction < 0 }" inert aria-hidden="true">
+        <ClipCover v-if="file" :file="file" />
+        <div v-else class="sorach-message"><h1>{{ messages.finished }}</h1></div>
+      </div>
     </div>
+    <div ref="overlay" class="feed-overlay" inert aria-hidden="true" />
     <nav v-if="view === 'video' || view === 'video-error' || (view === 'finished' && feed.files.length)"
       class="feed-nav" aria-label="Переключить ролик">
       <button type="button" class="sorach-round" aria-label="Предыдущий ролик"
@@ -292,7 +350,50 @@ onBeforeUnmount(() => {
   position: relative;
   container-type: size;
   height: 100%;
+  overflow: clip;
   touch-action: pan-x pinch-zoom;
+}
+
+.feed-track {
+  position: relative;
+  height: 100%;
+}
+
+.feed-overlay,
+.feed-preview {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.feed-overlay:not(:empty) {
+  background: var(--sorach-paper);
+}
+
+.feed-preview {
+  translate: 0 100%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.feed-preview.previous {
+  translate: 0 -100%;
+}
+
+.feed-preview img {
+  width: min(100%, 100cqh * var(--cover-ratio, 1));
+  max-height: 100%;
+  border-radius: 0.75rem;
+  object-fit: contain;
+}
+
+@media (width < 667px) and (orientation: portrait) {
+  .feed-preview img {
+    width: 100%;
+    border-radius: 0;
+    object-fit: cover;
+  }
 }
 
 .feed-nav {
@@ -310,12 +411,12 @@ onBeforeUnmount(() => {
     transition: opacity 160ms;
   }
 
-  .sp-nav-overlay:not([hidden]) ~ .feed-nav {
+  .feed-track:has(> .sp-nav-overlay:not([hidden])) ~ .feed-nav {
     right: var(--sp-actions-right, 0px);
     top: var(--sp-nav-center, 50%);
   }
 
-  .sp-auto-hide[data-idle].sp-nav-overlay ~ .feed-nav:not(:hover, :focus-within) {
+  .feed-track:has(> .sp-auto-hide[data-idle].sp-nav-overlay) ~ .feed-nav:not(:hover, :focus-within) {
     opacity: 0;
     pointer-events: none;
   }

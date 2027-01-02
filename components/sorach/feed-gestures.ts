@@ -3,6 +3,7 @@ type FullscreenVideo = HTMLVideoElement & { webkitDisplayingFullscreen?: boolean
 
 const WHEEL_IDLE_MS = 180
 const WHEEL_DISTANCE = 24
+const DRAG_START = 8
 const SWIPE_DISTANCE = 48
 
 function ignoresFeedGesture(event: MouseEvent | TouchEvent) {
@@ -34,13 +35,17 @@ function ignoresFeedKey(event: KeyboardEvent) {
   )
 }
 
-export function createFeedGestures(move: (direction: Direction) => void, blocked: () => boolean) {
+export function createFeedGestures(
+  move: (direction: Direction) => void,
+  blocked: () => boolean,
+  drag: (offset: number) => void = () => {},
+) {
   let previousWheelTime = -Infinity
   let wheelX = 0
   let wheelY = 0
   let wheelHandled = false
   let wheelIgnored = false
-  let swipe: { id: number; x: number; y: number } | undefined
+  let swipe: { id: number; x: number; y: number; dragging: boolean } | undefined
 
   function keydown(event: KeyboardEvent) {
     if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
@@ -83,6 +88,7 @@ export function createFeedGestures(move: (direction: Direction) => void, blocked
   }
 
   function cancelSwipe() {
+    if (swipe?.dragging) drag(0)
     swipe = undefined
   }
 
@@ -91,22 +97,40 @@ export function createFeedGestures(move: (direction: Direction) => void, blocked
     if (event.touches.length !== 1 || blocked() || document.fullscreenElement) return
     const touch = event.touches[0]
     if (!touch || ignoresFeedGesture(event)) return
-    swipe = { id: touch.identifier, x: touch.clientX, y: touch.clientY }
+    swipe = { id: touch.identifier, x: touch.clientX, y: touch.clientY, dragging: false }
+  }
+
+  function moveSwipe(event: TouchEvent) {
+    if (!swipe) return
+    const touch = event.touches[0]
+    if (blocked() || document.fullscreenElement || event.touches.length !== 1
+      || !touch || touch.identifier !== swipe.id) return cancelSwipe()
+
+    const x = touch.clientX - swipe.x
+    const y = touch.clientY - swipe.y
+    if (!swipe.dragging) {
+      if (Math.max(Math.abs(x), Math.abs(y)) < DRAG_START) return
+      if (Math.abs(y) <= Math.abs(x) * 1.25) return cancelSwipe()
+      swipe.dragging = true
+    }
+    if (event.cancelable) event.preventDefault()
+    drag(y)
   }
 
   function endSwipe(event: TouchEvent) {
     const start = swipe
-    cancelSwipe()
-    if (!start || blocked() || document.fullscreenElement) return
+    if (!start || blocked() || document.fullscreenElement) return cancelSwipe()
     const touch = Array.from(event.changedTouches).find(({ identifier }) => identifier === start.id)
-    if (!touch || event.touches.length) return
+    if (!touch || event.touches.length) return cancelSwipe()
     const x = touch.clientX - start.x
     const y = touch.clientY - start.y
-    if (Math.abs(y) >= SWIPE_DISTANCE && Math.abs(y) > Math.abs(x) * 1.25) {
-      if (event.cancelable) event.preventDefault()
-      move(y < 0 ? 1 : -1)
-    }
+    const commit = Math.abs(y) >= SWIPE_DISTANCE && Math.abs(y) > Math.abs(x) * 1.25
+    // Даже отменённое перетаскивание не должно нажимать кнопку паузы под пальцем.
+    if ((start.dragging || commit) && event.cancelable) event.preventDefault()
+    if (!commit) return cancelSwipe()
+    swipe = undefined
+    move(y < 0 ? 1 : -1)
   }
 
-  return { keydown, wheel, startSwipe, endSwipe, cancelSwipe }
+  return { keydown, wheel, startSwipe, moveSwipe, endSwipe, cancelSwipe }
 }

@@ -34,7 +34,8 @@ function fakePage(t) {
 test('allows swipes on the play surface but keeps seeking and volume gestures in the player', t => {
   fakePage(t)
   const moves = []
-  const gestures = createFeedGestures(direction => moves.push(direction), () => false)
+  const offsets = []
+  const gestures = createFeedGestures(direction => moves.push(direction), () => false, y => offsets.push(y))
   const finger = { identifier: 1, clientX: 100, clientY: 300 }
   for (const selector of ['.seek', 'input', 'button', '.clip-play']) {
     gestures.startSwipe({
@@ -42,9 +43,82 @@ test('allows swipes on the play surface but keeps seeking and volume gestures in
       touches: [finger],
       composedPath: () => [new FocusedElement(selector)],
     })
-    gestures.endSwipe({ touches: [], changedTouches: [{ ...finger, clientY: 150 }] })
+    const end = { ...finger, clientY: 150 }
+    gestures.moveSwipe({ touches: [end] })
+    gestures.endSwipe({ touches: [], changedTouches: [end] })
   }
+  assert.deepEqual(offsets, [-150])
   assert.deepEqual(moves, [1])
+})
+
+function swipeFixture(t) {
+  const { document } = fakePage(t)
+  const events = []
+  const gestures = createFeedGestures(
+    direction => events.push(['move', direction]),
+    () => false,
+    offset => events.push(['drag', offset]),
+  )
+  function touch(type, y, x = 0, id = 1) {
+    const finger = { identifier: id, clientX: 100 + x, clientY: 400 + y }
+    let prevented = false
+    gestures[type + 'Swipe']({
+      type: 'touch' + type,
+      touches: type === 'end' ? [] : [finger],
+      changedTouches: [finger],
+      composedPath: () => [new FocusedElement('.clip-play')],
+      cancelable: true,
+      preventDefault() { prevented = true },
+    })
+    return prevented
+  }
+  touch('start', 0)
+  return { document, gestures, events, touch }
+}
+
+test('follows a vertical drag in both directions and switches once on release', t => {
+  const { events, touch } = swipeFixture(t)
+  assert.equal(touch('move', -4), false)
+  assert.equal(touch('move', -112), true)
+  touch('move', 78)
+  assert.deepEqual(events, [['drag', -112], ['drag', 78]])
+  assert.equal(touch('end', 78), true)
+  touch('end', 78)
+  assert.deepEqual(events.at(-1), ['move', -1])
+  assert.equal(events.length, 3)
+})
+
+test('returns a short drag without a pause click and leaves a tap alone', t => {
+  const { events, touch } = swipeFixture(t)
+  touch('move', -30)
+  assert.equal(touch('end', -30), true)
+  touch('start', 0)
+  assert.equal(touch('end', 1), false)
+  assert.deepEqual(events, [['drag', -30], ['drag', 0]])
+})
+
+test('cancels a drag on touchcancel, finger changes and fullscreen', t => {
+  const { events, touch, gestures, document } = swipeFixture(t)
+  touch('move', 90)
+  gestures.cancelSwipe()
+  touch('end', 90)
+  touch('start', 0)
+  touch('move', -90)
+  touch('move', -110, 0, 2)
+  touch('end', -110)
+  touch('start', 0)
+  touch('move', 80)
+  document.fullscreenElement = {}
+  touch('end', 80)
+  assert.deepEqual(events, [90, 0, -90, 0, 80, 0].map(y => ['drag', y]))
+})
+
+test('a horizontal gesture stays out of the feed even if it ends vertically', t => {
+  const { events, touch } = swipeFixture(t)
+  assert.equal(touch('move', 10, 60), false)
+  touch('move', 160)
+  touch('end', 180)
+  assert.deepEqual(events, [])
 })
 
 test('ignores a wheel gesture starting over the timeline, including its inertia', t => {
