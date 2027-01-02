@@ -6,7 +6,7 @@ const emit = defineEmits<{ accept: [] }>()
 
 <template>
   <section class="disclaimer">
-    <h1><Logo /> <span>18+</span></h1>
+    <h1><Logo /> <span class="age">18<span>+</span></span></h1>
     <p>Все видосы здесь — нейрослоп из Sora&nbsp;2. Всё, что в них происходит, выдумано.</p>
     <button type="button" @click="emit('accept')">Мне есть 18, хочу смотреть</button>
     <NuxtLink to="/">Уйти на главную</NuxtLink>
@@ -37,11 +37,16 @@ h1 {
   width: 8em;
 }
 
-span {
+.age {
   padding: 0.1em 0.275em 0.125em 0.375em;
   border: 0.1em solid var(--sorach-accent);
   border-radius: 0.375em;
   font-weight: 650;
+}
+
+.age span {
+  position: relative;
+  bottom: 0.05em;
 }
 
 p {
