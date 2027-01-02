@@ -10,8 +10,15 @@ const theme = ref<Theme>('system')
 const systemDark = ref(false)
 const dark = computed(() => theme.value === 'dark' || (theme.value === 'system' && systemDark.value))
 const animateTheme = ref(false)
+const pointerFocus = ref(false)
 const dialog = useState<SorachDialog | null>('sorach:dialog', () => null)
 let colorScheme: MediaQueryList | undefined
+
+function onKeydown(event: KeyboardEvent) {
+  if (['Tab', 'Enter', ' ', 'Escape'].includes(event.key) || event.key.startsWith('Arrow')) {
+    pointerFocus.value = false
+  }
+}
 
 function syncSystemTheme() {
   if (theme.value === 'system') animateTheme.value = false
@@ -40,6 +47,7 @@ useServerHead({
 })
 
 onMounted(() => {
+  window.addEventListener('keydown', onKeydown, true)
   const saved = readBrowserValue('theme')
   if (saved === 'light' || saved === 'dark') theme.value = saved
   colorScheme = window.matchMedia('(prefers-color-scheme: dark)')
@@ -53,6 +61,7 @@ onMounted(() => {
   })
 })
 onBeforeUnmount(() => {
+  window.removeEventListener('keydown', onKeydown, true)
   colorScheme?.removeEventListener('change', syncSystemTheme)
   dialog.value = null
 })
@@ -63,8 +72,8 @@ useHead({
 </script>
 
 <template>
-  <div class="sorach-shell" :class="{ 'sorach-animate-theme': animateTheme }"
-    @transitionend.self="animateTheme = false">
+  <div class="sorach-shell" :class="{ 'sorach-animate-theme': animateTheme, 'sorach-pointer': pointerFocus }"
+    @pointerdown.capture="pointerFocus = true" @transitionend.self="animateTheme = false">
     <SorachHeader :theme="theme" @theme="changeTheme" @about="dialog = { kind: 'about' }" />
     <main class="sorach-main">
       <slot />
@@ -96,6 +105,20 @@ body:has(.sorach-dialog[open]) {
   overflow: hidden;
 }
 
+/* Safari использует фон документа под нижней панелью браузера. */
+html:has(.sorach-shell) {
+  --sorach-paper: #eeeeee;
+  --sorach-theme-duration: 0ms;
+  --background-color: var(--sorach-paper);
+  background-color: var(--background-color);
+  color-scheme: light;
+
+  &[data-sorach-dark="true"] {
+    --sorach-paper: #15202b;
+    color-scheme: dark;
+  }
+}
+
 .sorach-shell {
   --sorach-gutter: 12px;
   --sorach-header-padding: var(--sorach-gutter);
@@ -103,9 +126,7 @@ body:has(.sorach-dialog[open]) {
   --sorach-right: max(var(--sorach-gutter), env(safe-area-inset-right));
   --sorach-bottom: max(var(--sorach-gutter), env(safe-area-inset-bottom));
   --sorach-left: max(var(--sorach-gutter), env(safe-area-inset-left));
-  --sorach-theme-duration: 0ms;
   --sorach-caption-filter: drop-shadow(0 0 1px #000) drop-shadow(0 1px 0 #0008);
-  --sorach-paper: #eeeeee;
   --sorach-ink: #333333;
   --sorach-surface: #eaeae7;
   --sorach-round-glow: #ffffffa6;
@@ -115,7 +136,6 @@ body:has(.sorach-dialog[open]) {
   --sorach-accent: #ff6600;
   --sorach-on-accent: #fff;
   --sorach-error: #a31919;
-  --background-color: var(--sorach-paper);
   --link-color: var(--sorach-accent);
   --link-hover-color: #a74300;
   --sorach-tag-hover: var(--link-hover-color);
@@ -129,7 +149,6 @@ body:has(.sorach-dialog[open]) {
   padding-bottom: var(--sorach-bottom);
   background: var(--sorach-paper);
   color: var(--sorach-ink);
-  color-scheme: light;
   font-size: 16px;
   line-height: 1.35;
 }
@@ -166,11 +185,19 @@ body:has(.sorach-dialog[open]) {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .sorach-animate-theme {
+  html:has(.sorach-animate-theme) {
     --sorach-theme-duration: 300ms;
-    transition-property: --sorach-paper, --sorach-ink, --sorach-surface, --sorach-muted,
+    transition-property: --sorach-paper;
+  }
+
+  .sorach-animate-theme {
+    transition-property: --sorach-ink, --sorach-surface, --sorach-muted,
                          --sorach-border, --sorach-post, --sorach-accent, --sorach-on-accent,
                          --sorach-error, --sorach-round-glow, --sorach-tag-hover;
+  }
+
+  html:has(.sorach-animate-theme),
+  .sorach-animate-theme {
     transition-duration: var(--sorach-theme-duration);
     transition-timing-function: cubic-bezier(.4, 0, .2, 1);
   }
@@ -210,7 +237,6 @@ body:has(.sorach-dialog[open]) {
 }
 
 [data-sorach-dark="true"] .sorach-shell {
-  --sorach-paper: #15202b;
   --sorach-ink: #cccccc;
   --sorach-surface: #393939;
   --sorach-round-glow: #ffffff0e;
@@ -221,7 +247,6 @@ body:has(.sorach-dialog[open]) {
   --sorach-tag-hover: #ff8b12;
   --sorach-on-accent: #e6e6e6;
   --sorach-error: #ffad9a;
-  color-scheme: dark;
 }
 
 [data-sorach-dark="true"] .sorach-shell > .consent-banner {
@@ -241,6 +266,11 @@ body:has(.sorach-dialog[open]) {
 .sorach-shell :focus-visible {
   outline: 2px solid var(--sorach-accent);
   outline-offset: 2px;
+}
+
+/* Safari применяет :focus-visible и к автофокусу диалога после тапа. */
+.sorach-shell.sorach-pointer :focus-visible {
+  outline: none;
 }
 
 .sorach-round {

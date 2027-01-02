@@ -12,7 +12,7 @@ const video = useTemplateRef('video')
 const videoWidth = ref(0)
 const videoHeight = ref(0)
 const idle = ref(false)
-const copied = ref(false)
+const copyMessage = ref('')
 const origin = ref(useRequestURL().origin)
 const coarsePointer = ref(false)
 const dialog = useState<SorachDialog | null>('sorach:dialog', () => null)
@@ -148,15 +148,17 @@ async function share() {
   }
 
   if (!active) return
+  let message: string
   try {
     await navigator.clipboard.writeText(url)
-    if (!active) return
-    copied.value = true
-    clearTimeout(copyTimer)
-    copyTimer = setTimeout(() => { copied.value = false }, 1800)
+    message = 'Ссылка скопирована'
   } catch {
-    if (active) dialog.value = { kind: 'copy', url }
+    message = 'Не удалось скопировать ссылку'
   }
+  if (!active) return
+  copyMessage.value = message
+  clearTimeout(copyTimer)
+  copyTimer = setTimeout(() => { copyMessage.value = '' }, 1800)
 }
 
 function describe() {
@@ -236,7 +238,7 @@ onBeforeUnmount(stop)
 
     <template #status>
       <div class="copy-status" role="status">
-        <span v-if="copied">Ссылка скопирована</span>
+        <span v-if="copyMessage">{{ copyMessage }}</span>
       </div>
     </template>
   </PlayerLayout>

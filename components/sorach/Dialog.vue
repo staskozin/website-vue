@@ -6,7 +6,6 @@ import type { SorachDialog } from '../../shared/sorach/browser-state'
 const props = defineProps<{ content: SorachDialog | null }>()
 const emit = defineEmits<{ close: [] }>()
 const dialog = useTemplateRef('dialog')
-const manualCopy = useTemplateRef('manualCopy')
 const titleId = useId()
 
 const about = [
@@ -15,13 +14,7 @@ const about = [
   'Листай вниз, чтобы посмотреть следующий случайный видос. Пока не начнёшь новый круг, просмотренные больше не выпадут. А если хочется выбрать самому, загляни в каталог.',
 ]
 
-const title = computed(() => {
-  switch (props.content?.kind) {
-    case 'about': return 'О Сораче'
-    case 'copy': return 'Скопируйте ссылку'
-    case 'description': return props.content.title
-  }
-})
+const title = computed(() => props.content?.kind === 'about' ? 'О Сораче' : props.content?.title)
 const description = computed(() =>
   props.content?.kind === 'description' ? linkifyDescription(props.content.text) : [],
 )
@@ -29,10 +22,6 @@ const description = computed(() =>
 watch(() => props.content, (content) => {
   if (content) {
     if (!dialog.value?.open) dialog.value?.showModal()
-    if (content.kind === 'copy') {
-      manualCopy.value?.focus()
-      manualCopy.value?.select()
-    }
   } else {
     dialog.value?.close()
   }
@@ -53,9 +42,7 @@ watch(() => props.content, (content) => {
         <template v-if="content.kind === 'about'">
           <p v-for="paragraph in about" :key="paragraph">{{ paragraph }}</p>
         </template>
-        <div v-else-if="content.kind === 'description'" class="description"><template v-for="(part, index) in description" :key="index"><a v-if="part.href" :href="part.href" target="_blank" rel="noopener noreferrer">{{ part.text }}</a><template v-else>{{ part.text }}</template></template></div>
-        <input v-else ref="manualCopy" class="manual-copy" type="url" :value="content.url"
-          readonly aria-label="Ссылка на ролик" @focus="manualCopy?.select()">
+        <div v-else class="description"><template v-for="(part, index) in description" :key="index"><a v-if="part.href" :href="part.href" target="_blank" rel="noopener noreferrer">{{ part.text }}</a><template v-else>{{ part.text }}</template></template></div>
       </article>
     </div>
   </dialog>
@@ -131,16 +118,5 @@ watch(() => props.content, (content) => {
 
 .post a {
   text-decoration: underline;
-}
-
-.manual-copy {
-  box-sizing: border-box;
-  width: 100%;
-  padding: 8px;
-  border: 1px solid var(--sorach-border);
-  border-radius: 4px;
-  background: var(--sorach-paper);
-  color: inherit;
-  font: inherit;
 }
 </style>

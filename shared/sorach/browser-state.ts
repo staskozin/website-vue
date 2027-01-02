@@ -25,4 +25,3 @@ export function readVideoFiles(key: 'watched' | 'liked'): string[] {
 export type SorachDialog =
   | { kind: 'about' }
   | { kind: 'description'; title?: string; text: string }
-  | { kind: 'copy'; url: string }
