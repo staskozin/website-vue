@@ -26,6 +26,7 @@ test('keeps the same insets from the video as mobile browser bars change height'
       const result = layout({ containerWidth: 393, containerHeight, actionCount })
       const { video, captionX, actionsX, actionsWidth } = result
       assert.deepEqual(video, { x: 0, y: 0, width: 393, height: containerHeight })
+      assert.equal(result.toolsPosition, 'overlay')
       assert.equal(result.actionsPosition, 'overlay')
       assert.equal(result.pad, 16)
       assert.equal(result.size, 42)
@@ -50,9 +51,23 @@ test('keeps a wide clip intact with space below it and insets from the screen', 
   const result = layout({ videoWidth: 1280, videoHeight: 720 })
   assert.equal(result.video.width, 390)
   assert.equal(result.video.height, 390 * 720 / 1280)
+  assert.equal(result.toolsPosition, 'above')
   assert.equal(result.actionsPosition, 'below')
   assert.equal(result.captionX, 12)
   assert.equal(result.actionsX + result.actionsWidth, 390 - 12)
+})
+
+test('fits the sound and fullscreen buttons above the frame after reserving the caption row', () => {
+  const square = { videoWidth: 390, videoHeight: 390, containerHeight: 528 }
+  const exact = layout(square)
+  assert.equal(exact.video.y, exact.size + 2 * exact.pad)
+  assert.equal(exact.toolsPosition, 'above')
+  assert.equal(exact.actionsPosition, 'below')
+
+  const taller = layout({ ...square, captionHeight: 49 })
+  assert.equal(taller.toolsPosition, 'overlay')
+  assert.equal(taller.actionsPosition, 'below')
+  assert.equal(layout({ ...square, phone: false }).toolsPosition, 'overlay')
 })
 
 test('uses viewport orientation even when the header makes the player shorter than its width', () => {

@@ -35,6 +35,7 @@ function applyPlayerLayout(root: HTMLElement, layout: Layout) {
     if (root.style.getPropertyValue(name) !== css) root.style.setProperty(name, css)
   }
 
+  root.dataset.tools = layout.toolsPosition
   root.dataset.caption = layout.captionPosition
   root.dataset.actions = layout.actionsPosition
   root.classList.toggle('sp-horizontal', layout.horizontal)

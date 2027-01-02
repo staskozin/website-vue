@@ -336,7 +336,8 @@ html:has(.sorach-shell) {
   height: var(--sp-size, 48px);
 }
 
-.clip-tools .sorach-round,
+.sp:not([data-tools='above']) .clip-tools .sorach-round,
+.clip-screen:fullscreen .clip-tools .sorach-round,
 .sp[data-actions='overlay'] .clip-button,
 .feed-nav[data-overlay] .sorach-round {
   --round-base: #2d2d30db;

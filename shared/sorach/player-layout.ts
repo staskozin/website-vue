@@ -45,6 +45,7 @@ export function calculatePlayerLayout({
   const top = below ? Math.min(free / 2, free - bottomSpace) : free / 2
 
   const pad = below || tiny ? belowInset : 16
+  const above = phone && top >= size + 2 * pad
   // Отступы считаем от границ кадра. Если ряд не помещается вместе
   // с подписью, ставим кнопки в столбик, не расширяя слой за края видео.
   const innerWidth = width - 2 * pad
@@ -71,13 +72,14 @@ export function calculatePlayerLayout({
   const captionBottom = left ? videoBottom : overlayBottom
   // Для стрелок хватает более узкого поля, чем для кнопок действий.
   // Внутри кадра центрируем их между верхней и нижней группами.
-  const toolsBottom = top + pad + size
+  const toolsBottom = above ? top : top + pad + size
   const actionsTop = h - overlayBottom - actionsHeight
   const overlayNavCenter = gutter < size + pad ? (toolsBottom + actionsTop) / 2 : null
 
   return {
     video: { x: gutter, y: top, width, height },
     overlayNavCenter,
+    toolsPosition: above ? 'above' : 'overlay',
     captionPosition: below ? 'below' : left ? 'left' : 'overlay',
     actionsPosition: below ? 'below' : outside ? 'right' : 'overlay',
     captionWidth: left ? sideWidth : Math.max(0, innerWidth - reserve),

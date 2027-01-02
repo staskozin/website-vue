@@ -74,6 +74,11 @@ onBeforeUnmount(() => {
   transition: opacity 160ms;
 }
 
+.sp[data-tools='above'] .clip-screen:not(:fullscreen) .clip-tools {
+  top: auto;
+  bottom: calc(100% + var(--sp-inset));
+}
+
 .clip-sound {
   display: flex;
   align-items: center;
