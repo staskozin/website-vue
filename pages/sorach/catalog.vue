@@ -316,12 +316,37 @@ onBeforeUnmount(() => {
 }
 
 .catalog-grid {
+  --columns: 2;
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.125rem, 14%)), 1fr));
+  grid-template-columns: repeat(var(--columns), minmax(0, 1fr));
   gap: clamp(0.3125rem, 0.8vw, 0.625rem);
   margin: 0;
   padding: 0;
   list-style: none;
+
+  @container (width < 18rem) {
+    --columns: 1;
+  }
+
+  @container (width >= 36rem) {
+    --columns: 3;
+  }
+
+  @container (width >= 70rem) {
+    --columns: 4;
+  }
+
+  @container (width >= 102rem) {
+    --columns: 5;
+  }
+
+  @container (width >= 132rem) {
+    --columns: 6;
+  }
+
+  @container (width >= 160rem) {
+    grid-template-columns: repeat(auto-fill, minmax(22.5rem, 1fr));
+  }
 }
 
 .catalog-cover {
