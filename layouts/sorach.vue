@@ -93,6 +93,8 @@ useHead({
 @property --sorach-border { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --sorach-accent { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --sorach-accent-hover { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --sorach-fill { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --sorach-on-fill { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --sorach-error { syntax: "<color>"; inherits: true; initial-value: transparent; }
 
 /* Доля цвета при наведении меняется независимо от анимации палитры. */
@@ -135,6 +137,8 @@ html:has(.sorach-shell) {
   --sorach-round-glow: #ffffffa6;
   --sorach-accent: var(--sorach-orange);
   --sorach-accent-hover: #a74300;
+  --sorach-fill: var(--sorach-orange);
+  --sorach-on-fill: #fff;
   --sorach-error: #a31919;
   /* В обеих темах это 8%, 18% и 75% цвета текста на фоне страницы.
      Вложенные color-mix в рамке тега вызывают сбой WebKit на Windows. */
@@ -201,7 +205,8 @@ html:has(.sorach-shell) {
 
   .sorach-animate-theme {
     transition-property: --sorach-ink, --sorach-surface, --sorach-round-glow, --sorach-muted,
-                         --sorach-border, --sorach-accent, --sorach-accent-hover, --sorach-error;
+                         --sorach-border, --sorach-accent, --sorach-accent-hover,
+                         --sorach-fill, --sorach-on-fill, --sorach-error;
   }
 
   html:has(.sorach-animate-theme),
@@ -234,14 +239,17 @@ html:has(.sorach-shell) {
   transition: box-shadow var(--sorach-theme-duration) cubic-bezier(.4, 0, .2, 1);
 }
 
-.sorach-shell > .consent-banner button,
-.sorach-shell > .consent-banner button:enabled:hover {
-  border: 0;
-  padding: 0.5625rem 0.875rem 0.6875rem;
-  border-radius: 0.5rem;
-  background-color: color-mix(in srgb, var(--sorach-orange), var(--sorach-orange-light) var(--sorach-hover));
-  color: var(--sorach-night);
+.sorach-shell > .consent-banner button {
+  --button-bg: color-mix(in srgb, var(--sorach-fill), black calc(var(--sorach-hover) / 10));
+  --button-hover: var(--button-bg);
+  border-radius: 0.45em;
+  color: var(--sorach-on-fill);
   font-weight: 600;
+}
+
+.sorach-shell > .consent-banner .decline {
+  --button-bg: color-mix(in srgb, var(--sorach-surface), var(--sorach-border) var(--sorach-hover));
+  color: var(--sorach-ink);
 }
 
 .sorach-shell > .consent-banner button:focus-visible {
@@ -253,6 +261,8 @@ html:has(.sorach-shell) {
   --sorach-round-glow: #ffffff0e;
   --sorach-accent: var(--sorach-orange-light);
   --sorach-accent-hover: #ffad66;
+  --sorach-fill: #c3672a;
+  --sorach-on-fill: #e6e6e6;
   --sorach-error: #ffad9a;
   --sorach-surface: #242e38;
   --sorach-border: #363f48;

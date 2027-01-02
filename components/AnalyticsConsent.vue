@@ -13,19 +13,27 @@
     <div class="actions">
       <button
         type="button"
+        class="decline"
+        :disabled="isSubmitting"
+        @click="declineAnalytics"
+      >
+        Отказаться
+      </button>
+      <button
+        type="button"
         :disabled="isSubmitting"
         @click="acceptAnalytics"
       >
         {{ isSubmitting ? 'Сохраняю…' : 'Согласен' }}
       </button>
-      <p
-        v-if="errorMessage"
-        class="error"
-        role="alert"
-      >
-        {{ errorMessage }}
-      </p>
     </div>
+    <p
+      v-if="errorMessage"
+      class="error"
+      role="alert"
+    >
+      {{ errorMessage }}
+    </p>
   </aside>
 </template>
 
@@ -54,6 +62,7 @@ declare global {
   }
 }
 
+const declinedValue = `declined:${ANALYTICS_CONSENT_VERSION}`
 const route = useRoute()
 const consentCookie = useCookie<string | null>(ANALYTICS_COOKIE_NAME, {
   maxAge: ANALYTICS_COOKIE_MAX_AGE,
@@ -110,6 +119,11 @@ function enableMetrika() {
   sendHit()
 }
 
+function declineAnalytics() {
+  consentCookie.value = declinedValue
+  isVisible.value = false
+}
+
 async function acceptAnalytics() {
   if (isSubmitting.value) return
 
@@ -135,7 +149,7 @@ async function acceptAnalytics() {
 onMounted(() => {
   if (consentCookie.value === ANALYTICS_CONSENT_VERSION) {
     enableMetrika()
-  } else {
+  } else if (consentCookie.value !== declinedValue) {
     isVisible.value = true
   }
 })
@@ -178,23 +192,30 @@ watch(
 
 .actions {
   display: flex;
-  align-items: center;
   gap: 0.75rem;
   margin-top: 0.875rem;
 }
 
 button {
-  width: 100%;
-  flex: 0 0 auto;
+  --button-bg: #135d86;
+  --button-hover: #3377a2;
+  flex: 1;
+  min-width: 0;
   cursor: pointer;
-  padding: 0.4375rem 0.75rem 0.5625rem;
-  border: 2px solid #135d86;
+  padding: 0.5em 0.4em 0.61em;
+  border: 0;
   border-radius: calc(1em / 3);
   color: #ffffff;
-  background-color: #135d86;
+  background-color: var(--button-bg);
   font: inherit;
   line-height: 1.1;
-  transition: background-color 0.22s ease-out, border-color 0.22s ease-out;
+  transition: background-color 0.22s ease-out;
+}
+
+.decline {
+  --button-bg: #e6e8ea;
+  --button-hover: #d5d9dc;
+  color: #333;
 }
 
 button:focus-visible {
@@ -207,7 +228,8 @@ button:disabled {
   opacity: 0.65;
 }
 
-.error {
+.consent-banner .error {
+  margin-top: 0.75em;
   color: #a31919;
   font-size: 0.9em;
 }
@@ -217,17 +239,11 @@ button:disabled {
     padding: 0.875rem;
     width: 100%;
   }
-
-  .actions {
-    align-items: flex-start;
-    flex-direction: column;
-  }
 }
 
 @media (hover: hover) {
   button:not(:disabled):hover {
-    border-color: #3377a2;
-    background-color: #3377a2;
+    background-color: var(--button-hover);
     transition: none;
   }
 }

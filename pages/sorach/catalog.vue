@@ -234,7 +234,7 @@ onBeforeUnmount(() => {
 .filter-option input {
   flex: none;
   color: inherit;
-  accent-color: var(--sorach-orange);
+  accent-color: var(--sorach-fill);
   width: var(--checkbox-size);
   height: var(--checkbox-size);
   margin: 0;
@@ -255,8 +255,8 @@ onBeforeUnmount(() => {
   }
 
   .filter-option input:checked {
-    border-color: var(--sorach-accent);
-    background: var(--sorach-orange);
+    border-color: var(--sorach-fill);
+    background: var(--sorach-fill);
   }
 
   .filter-option input:checked + svg {
@@ -265,7 +265,7 @@ onBeforeUnmount(() => {
     left: 0;
     width: var(--checkbox-size);
     height: var(--checkbox-size);
-    color: var(--sorach-night);
+    color: var(--sorach-on-fill);
     pointer-events: none;
   }
 }
