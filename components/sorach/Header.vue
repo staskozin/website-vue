@@ -92,8 +92,6 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsideClick
 
 nav {
   --item-padding: clamp(3px, 4cqi - 10px, 16px);
-  /* На узких экранах крайняя ссылка остаётся поверх расширенной зоны переключателя. */
-  z-index: 1;
   display: flex;
   flex-wrap: wrap;
 }
@@ -105,6 +103,8 @@ nav > *,
 }
 
 nav > * {
+  /* Поверх расширенной зоны переключателя остаются только сами ссылки и кнопки. */
+  z-index: 1;
   display: flex;
   align-items: center;
   padding-inline: var(--item-padding);
@@ -202,6 +202,28 @@ nav > :focus-visible {
 .theme-picker > button {
   width: 46px;
   height: 46px;
+}
+
+@media (width < 667px) {
+  nav {
+    flex-grow: 1;
+    padding-right: var(--item-padding);
+  }
+
+  .logo-link,
+  nav > :last-child {
+    margin-right: auto;
+  }
+
+  .theme-picker > button {
+    width: 38px;
+    height: 38px;
+  }
+
+  .theme-picker > button svg {
+    width: 20px;
+    height: 20px;
+  }
 }
 
 [data-sorach-theme="dark"] .theme-picker > button svg:not(.dark),
