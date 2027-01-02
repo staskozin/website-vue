@@ -56,19 +56,23 @@ type IngredientsProps = {
 .head {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 0.5rem;
   font-weight: bold;
-  margin-bottom: 8px;
+  margin-bottom: 0.5rem;
 }
 
 .head button {
-  width: 18px;
-  height: 18px;
+  flex: none;
+  font-size: inherit;
+  width: 1em;
+  height: 1em;
   padding: 0;
   background-image: url(/img/ui/copy.svg);
+  background-size: contain;
+  background-repeat: no-repeat;
   background-color: rgba(0, 0, 0, 0);
   border: none;
-  margin-top: 2px;
+  margin-top: 0.125rem;
   cursor: pointer;
 }
 
@@ -78,14 +82,37 @@ type IngredientsProps = {
 
 .copied span:last-child {
   position: absolute;
+  white-space: nowrap;
   font-size: 0.8em;
   font-weight: normal;
   background-color: rgb(0 0 0 / 80%);
   color: white;
-  border-radius: 4px;
-  padding: 0 8px 4px;
-  top: -13px;
+  border-radius: 0.25rem;
+  padding: 0 0.5rem 0.25rem;
+  top: -0.8125rem;
   opacity: 0;
+}
+
+/* В узкой колонке показываем сообщение над заголовком. */
+@container (width < 15rem) {
+  .head {
+    position: relative;
+    gap: 0.2em;
+    padding-top: 1em;
+  }
+
+  .head > span {
+    font-size: min(1em, 12.5cqi);
+  }
+
+  .copied {
+    position: static;
+  }
+
+  .copied span:last-child {
+    top: -0.875em;
+    left: 0;
+  }
 }
 
 .play {
@@ -117,6 +144,6 @@ type IngredientsProps = {
 }
 
 .ingredients ul>li {
-  margin-bottom: 8px;
+  margin-bottom: 0.5rem;
 }
 </style>

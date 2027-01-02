@@ -13,157 +13,57 @@
     <div class="actions">
       <button
         type="button"
+        class="decline"
+        :disabled="isSubmitting"
+        @click="declineAnalytics"
+      >
+        Отказаться
+      </button>
+      <button
+        type="button"
         :disabled="isSubmitting"
         @click="acceptAnalytics"
       >
         {{ isSubmitting ? 'Сохраняю…' : 'Согласен' }}
       </button>
-      <p
-        v-if="errorMessage"
-        class="error"
-        role="alert"
-      >
-        {{ errorMessage }}
-      </p>
     </div>
+    <p
+      v-if="errorMessage"
+      class="error"
+      role="alert"
+    >
+      {{ errorMessage }}
+    </p>
   </aside>
 </template>
 
 <script setup lang="ts">
-import {
-  ANALYTICS_CONSENT_VERSION,
-  ANALYTICS_COOKIE_MAX_AGE,
-  ANALYTICS_COOKIE_NAME,
-  YANDEX_METRIKA_ID,
-} from '../shared/analytics'
-
-type ConsentResponse = {
-  eventId: string
-  acceptedAt: string
-  consentVersion: string
-}
-
-type YmFunction = ((...args: unknown[]) => void) & {
-  a?: unknown[][]
-  l?: number
-}
-
-declare global {
-  interface Window {
-    ym?: YmFunction
-  }
-}
-
 const route = useRoute()
-const consentCookie = useCookie<string | null>(ANALYTICS_COOKIE_NAME, {
-  maxAge: ANALYTICS_COOKIE_MAX_AGE,
-  path: '/',
-  sameSite: 'lax',
-  secure: !import.meta.dev,
-})
+const { isVisible, isSubmitting, errorMessage, acceptAnalytics, declineAnalytics, showPage } =
+  useNuxtApp().$analyticsConsent
 
-const isVisible = ref(false)
-const isSubmitting = ref(false)
-const errorMessage = ref('')
-let isMetrikaEnabled = false
-
-function createYmQueue(): YmFunction {
-  const ym: YmFunction = (...args: unknown[]) => {
-    if (!ym.a) ym.a = []
-    ym.a.push(args)
-  }
-  ym.l = Date.now()
-  return ym
-}
-
-function sendHit() {
-  if (!isMetrikaEnabled || !window.ym) return
-
-  const pageUrl = new URL(route.path, window.location.origin).href
-  window.ym(YANDEX_METRIKA_ID, 'hit', pageUrl)
-}
-
-function enableMetrika() {
-  if (isMetrikaEnabled) return
-
-  if (!window.ym) window.ym = createYmQueue()
-
-  if (!document.querySelector('script[data-yandex-metrika]')) {
-    const script = document.createElement('script')
-    script.async = true
-    script.src = 'https://mc.yandex.ru/metrika/tag.js'
-    script.dataset.yandexMetrika = 'true'
-    document.head.append(script)
-  }
-
-  window.ym(YANDEX_METRIKA_ID, 'init', {
-    accurateTrackBounce: false,
-    clickmap: false,
-    defer: true,
-    ecommerce: false,
-    trackHash: false,
-    trackLinks: false,
-    webvisor: false,
-  })
-
-  isMetrikaEnabled = true
-  sendHit()
-}
-
-async function acceptAnalytics() {
-  if (isSubmitting.value) return
-
-  isSubmitting.value = true
-  errorMessage.value = ''
-
-  try {
-    const response = await $fetch<ConsentResponse>('/api/consent', {
-      method: 'POST',
-      body: { page: window.location.pathname },
-    })
-
-    consentCookie.value = response.consentVersion
-    isVisible.value = false
-    enableMetrika()
-  } catch {
-    errorMessage.value = 'Не удалось сохранить согласие. Попробуйте ещё раз.'
-  } finally {
-    isSubmitting.value = false
-  }
-}
-
-onMounted(() => {
-  if (consentCookie.value === ANALYTICS_CONSENT_VERSION) {
-    enableMetrika()
-  } else {
-    isVisible.value = true
-  }
-})
-
-watch(
-  () => route.path,
-  async () => {
-    if (!isMetrikaEnabled) return
-
-    await nextTick()
-    sendHit()
-  },
-)
+onMounted(showPage)
+watch(() => route.path, showPage, { flush: 'post' })
 </script>
 
 <style scoped>
 .consent-banner {
+  --offset: 0.75rem;
   position: fixed;
   z-index: 1000;
-  right: 12px;
-  bottom: 12px;
+  right: var(--offset);
+  bottom: var(--offset);
   box-sizing: border-box;
-  width: min(360px, calc(100vw - 24px));
-  padding: 18px;
-  border-radius: 10px;
+  width: 22.5rem;
+  max-width: calc(100vw - 2 * var(--offset));
+  max-height: calc(100dvh - 2 * var(--offset));
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 1em;
+  border-radius: 0.625rem;
   background: var(--background-color);
   box-shadow: 0 8px 30px rgba(35, 54, 64, 0.2);
-  font-size: 18px;
+  font-size: 1.125rem;
   line-height: 1.4;
 }
 
@@ -173,27 +73,35 @@ watch(
 
 .actions {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  margin-top: 14px;
+  gap: 0.75rem;
+  margin-top: 0.875rem;
 }
 
 button {
-  width: 100%;
-  flex: 0 0 auto;
+  --button-bg: var(--consent-accept, #135d86);
+  --button-hover: var(--consent-accept-hover, #3377a2);
+  flex: 1;
+  min-width: 0;
   cursor: pointer;
-  padding: 7px 12px 9px;
-  border: 2px solid #135d86;
-  border-radius: 6px;
-  color: #ffffff;
-  background-color: #135d86;
+  padding: 0.5em 0.4em 0.61em;
+  border: 0;
+  border-radius: var(--consent-radius, calc(1em / 3));
+  color: var(--consent-on-accept, #ffffff);
+  background-color: var(--button-bg);
   font: inherit;
+  font-weight: var(--consent-weight, inherit);
   line-height: 1.1;
-  transition: background-color 0.22s ease-out, border-color 0.22s ease-out;
+  transition: background-color 0.22s ease-out;
+}
+
+.decline {
+  --button-bg: var(--consent-decline, #e6e8ea);
+  --button-hover: var(--consent-decline-hover, #d5d9dc);
+  color: var(--consent-on-decline, #333);
 }
 
 button:focus-visible {
-  outline: 2px solid #1f73e3;
+  outline: 2px solid var(--consent-focus, #1f73e3);
   outline-offset: 2px;
 }
 
@@ -202,27 +110,22 @@ button:disabled {
   opacity: 0.65;
 }
 
-.error {
-  color: #a31919;
+.consent-banner .error {
+  margin-top: 0.75em;
+  color: var(--consent-error, #a31919);
   font-size: 0.9em;
 }
 
-@media screen and (max-width: 520px) {
+@media screen and (max-width: 32.5em) {
   .consent-banner {
-    padding: 14px;
-    width: calc(100vw - 24px);
-  }
-
-  .actions {
-    align-items: flex-start;
-    flex-direction: column;
+    padding: 0.875rem;
+    width: 100%;
   }
 }
 
 @media (hover: hover) {
   button:not(:disabled):hover {
-    border-color: #3377a2;
-    background-color: #3377a2;
+    background-color: var(--button-hover);
     transition: none;
   }
 }

@@ -34,7 +34,7 @@ const visibleLinks = computed(() => props.items.filter(
   list-style-type: none;
 }
 
-@media screen and (min-width: 667px) {
+@media screen and (min-width: 41.6875em) {
   .links {
     gap: 0;
     margin-left: -0.6rem;

@@ -7,7 +7,24 @@
     :max-columns="3"
   >
     <template #default="{ item }">
+      <NuxtLink
+        v-if="item.thumbnail === 'sorach'"
+        v-slot="{ href, navigate }"
+        :to="item.href"
+        custom
+      >
+        <ProjectItem
+          :text="item.text"
+          :href="href ?? undefined"
+          @click="navigate"
+          @pointerenter="sorachEyesClosed = $event.pointerType !== 'touch'"
+          @pointerleave="sorachEyesClosed = false"
+        >
+          <SorachLogo class="sorach-thumbnail" :eyes-closed="sorachEyesClosed" aria-hidden="true" />
+        </ProjectItem>
+      </NuxtLink>
       <ProjectItem
+        v-else
         :text="item.text"
         :href="item.href"
       >
@@ -27,10 +44,13 @@
 
 <script setup lang="ts">
 import { MasonryWall } from '@yeger/vue-masonry-wall'
+import SorachLogo from './sorach/Logo.vue'
 
 type Item = {
   href?: string
   text: string
+} & ({ thumbnail: 'sorach' } | {
+  thumbnail?: never
   src: string
   width: number
   height: number
@@ -38,8 +58,16 @@ type Item = {
   perRow?: number
   perspective?: boolean
   rounded?: boolean
-}
+})
+
+const sorachEyesClosed = ref(false)
+
 const items: Item[] = [
+  {
+    href: '/sorach',
+    text: 'Коллекция нейровидосов с\xa0Двача',
+    thumbnail: 'sorach'
+  },
   {
     href: 'https://github.com/staskozin/photogen',
     text: 'Генератор инфографики для\xa0маркетплейсов',
@@ -135,3 +163,9 @@ const items: Item[] = [
   }
 ]
 </script>
+
+<style scoped>
+.sorach-thumbnail {
+  color: var(--text-color);
+}
+</style>

@@ -83,19 +83,19 @@ type RiceRecipeProps = {
 
 <style>
 .recipe {
-  font-size: 18px;
+  font-size: 1.125rem;
   display: grid;
-  gap: 24px;
+  gap: 1.5rem;
   grid-template-columns: repeat(2, 1fr);
   line-height: 1.25;
 }
 
 .recipe img {
-  border-radius: 6px;
+  border-radius: calc(1em / 3);
   width: 100%;
 }
 
-@media screen and (max-width: 1023px) {
+@media screen and (max-width: 63.9375em) {
   .recipe {
     grid-template-columns: 1fr;
   }

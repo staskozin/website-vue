@@ -4,23 +4,26 @@
   "type": "module",
   "scripts": {
     "build": "nuxt build",
-    "dev": "nuxt dev",
+    "dev": "nuxt dev --host",
     "generate": "nuxt generate",
     "preview": "nuxt preview",
     "postinstall": "nuxt prepare",
+    "test": "node --test tests/sorach*.test.mjs",
+    "test:e2e": "node --test tests/e2e/sorach.mjs",
     "typecheck": "nuxt typecheck",
     "fonts:generate": "node scripts/generate-fonts.js",
     "fonts:check": "node scripts/generate-fonts.js --check"
   },
   "dependencies": {
     "@nuxt/image": "2.2.1",
-    "@yeger/vue-masonry-wall": "6.1.5",
+    "@yeger/vue-masonry-wall": "6.1.6",
     "nuxt": "4.7.1",
     "vue": "3.5.47",
     "vue-router": "5.6.1"
   },
   "devDependencies": {
     "@types/node": "26.6.11",
+    "playwright": "1.62.1",
     "typescript": "6.0.3",
     "vue-tsc": "3.3.14",
     "wawoff2": "2.0.1"

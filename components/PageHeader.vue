@@ -54,17 +54,17 @@ const props = defineProps<{
 .name {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: calc(1em / 3);
 }
 
 .photo {
-  width: 32px;
-  height: 32px;
+  width: 2rem;
+  height: 2rem;
 }
 
 .title {
-  font-size: 32px;
-  margin: 10px 0 18px;
+  font-size: 2rem;
+  margin: 0.3125em 0 0.5625em;
   font-weight: normal;
 }
 
@@ -72,19 +72,19 @@ const props = defineProps<{
   margin: 0;
 }
 
-@media screen and (min-width: 667px) {
+@media screen and (min-width: 41.6875em) {
   .header {
     margin-bottom: 1.666666em;
   }
 
   .photo {
-    width: 40px;
-    height: 40px;
+    width: 2.5rem;
+    height: 2.5rem;
   }
 
   .title {
-    font-size: 48px;
-    margin: 8px 0 24px;
+    font-size: 3rem;
+    margin: calc(1em / 6) 0 0.5em;
   }
 }
 </style>

@@ -16,7 +16,7 @@ body {
   font-family: "IBM Plex Sans", sans-serif;
   font-stretch: 90%;
   margin: 0;
-  font-size: 24px;
+  font-size: 1.5rem;
   line-height: 1;
   color: var(--text-color);
   background-color: var(--background-color);
@@ -36,11 +36,12 @@ a {
 .main-container {
   padding: 0.5em 0.5em 0;
   box-sizing: border-box;
-  max-width: 1300px;
+  max-width: 81.25rem;
   margin: 0 auto;
+  overflow-wrap: anywhere;
 }
 
-@media screen and (min-width: 667px) {
+@media screen and (min-width: 41.6875em) {
   .main-container {
     padding: 1em 1em 0;
   }
