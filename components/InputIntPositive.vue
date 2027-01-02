@@ -91,6 +91,16 @@ type BaseInputProps = {
   font-weight: bold;
 }
 
+@container (width < 12em) {
+  .input-wrap {
+    flex-wrap: wrap;
+  }
+
+  .input-wrap>span:first-child {
+    flex-basis: 100%;
+  }
+}
+
 .input::-webkit-outer-spin-button,
 .input::-webkit-inner-spin-button {
   -webkit-appearance: none;
@@ -105,7 +115,7 @@ type BaseInputProps = {
   font-size: inherit;
   text-align: right;
   border: 2px solid #89a8b8;
-  border-radius: 6px;
+  border-radius: calc(1em / 3);
   padding: 0.333333em 0.5em 0.444444em;
   width: 7ch;
   -webkit-transition-property: border-color;

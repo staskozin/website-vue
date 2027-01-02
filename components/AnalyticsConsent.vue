@@ -153,17 +153,22 @@ watch(
 
 <style scoped>
 .consent-banner {
+  --offset: 0.75rem;
   position: fixed;
   z-index: 1000;
-  right: 12px;
-  bottom: 12px;
+  right: var(--offset);
+  bottom: var(--offset);
   box-sizing: border-box;
-  width: min(360px, calc(100vw - 24px));
-  padding: 18px;
-  border-radius: 10px;
+  width: 22.5rem;
+  max-width: calc(100vw - 2 * var(--offset));
+  max-height: calc(100dvh - 2 * var(--offset));
+  overflow: auto;
+  overflow-wrap: anywhere;
+  padding: 1em;
+  border-radius: 0.625rem;
   background: var(--background-color);
   box-shadow: 0 8px 30px rgba(35, 54, 64, 0.2);
-  font-size: 18px;
+  font-size: 1.125rem;
   line-height: 1.4;
 }
 
@@ -174,17 +179,17 @@ watch(
 .actions {
   display: flex;
   align-items: center;
-  gap: 12px;
-  margin-top: 14px;
+  gap: 0.75rem;
+  margin-top: 0.875rem;
 }
 
 button {
   width: 100%;
   flex: 0 0 auto;
   cursor: pointer;
-  padding: 7px 12px 9px;
+  padding: 0.4375rem 0.75rem 0.5625rem;
   border: 2px solid #135d86;
-  border-radius: 6px;
+  border-radius: calc(1em / 3);
   color: #ffffff;
   background-color: #135d86;
   font: inherit;
@@ -207,10 +212,10 @@ button:disabled {
   font-size: 0.9em;
 }
 
-@media screen and (max-width: 520px) {
+@media screen and (max-width: 32.5em) {
   .consent-banner {
-    padding: 14px;
-    width: calc(100vw - 24px);
+    padding: 0.875rem;
+    width: 100%;
   }
 
   .actions {

@@ -25,7 +25,7 @@ const props = defineProps<{
 }
 
 .project>div {
-  margin-bottom: 4px;
+  margin-bottom: calc(1em / 6);
 }
 
 .text {

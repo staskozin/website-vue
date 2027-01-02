@@ -148,32 +148,33 @@ export type Pot = 'pot' | 'multi' | 'pan';
 .container {
   display: grid;
   grid-template-columns: 0.75fr 2fr;
-  gap: 31px 24px;
+  gap: 1.9375rem 1.5rem;
 }
 
 .container form {
-  font-size: 18px;
+  container-type: inline-size;
+  font-size: 1.125rem;
 }
 
 .wrap {
   position: sticky;
-  top: 6px;
+  top: calc(1em / 3);
   display: flex;
   flex-direction: column;
-  gap: 20px;
+  gap: 1.25rem;
 }
 
 .rice-input {
   margin-bottom: -0.5em;
 }
 
-@media screen and (max-width: 1023px) {
+@media screen and (max-width: 63.9375em) {
   .container {
     grid-template-columns: 0.66fr 1fr;
   }
 }
 
-@media screen and (max-width: 676px) {
+@media screen and (max-width: 42.25em) {
   .container {
     grid-template-columns: 1fr;
   }

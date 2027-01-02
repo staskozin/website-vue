@@ -50,8 +50,7 @@ type optionState = {
 
 .buttons {
   display: flex;
-  column-gap: 4px;
-  row-gap: 5px;
+  gap: 0.3125rem 0.25rem;
   flex-wrap: wrap;
 }
 
@@ -70,7 +69,7 @@ type optionState = {
   display: block;
   padding: calc(0.277777em - 2px) calc(0.5em - 2px) calc(0.5em - 2px);
   border: 2px solid #89a8b8;
-  border-radius: 6px;
+  border-radius: calc(1em / 3);
 }
 
 .button input:checked+span {
