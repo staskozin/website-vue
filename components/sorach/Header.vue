@@ -91,7 +91,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsideClick
 }
 
 nav {
-  --item-padding: clamp(3px, 4cqi - 10px, 16px);
+  --item-padding: clamp(0.1875rem, 4cqi - 0.625rem, 1rem);
   display: flex;
   flex-wrap: wrap;
 }
@@ -137,7 +137,7 @@ nav > :focus-visible {
   background: transparent;
   color: var(--link-color);
   font: inherit;
-  font-size: clamp(13px, 4cqi, 18px);
+  font-size: clamp(0.8125rem, 4cqi, 1.125rem);
   white-space: nowrap;
   cursor: pointer;
 }
@@ -166,23 +166,24 @@ nav > :focus-visible {
   top: 100%;
   right: var(--sorach-right);
   display: grid;
-  min-width: 164px;
-  gap: 2px;
-  padding: 4px;
+  width: min(10.25em, 80cqi);
+  overflow-wrap: anywhere;
+  gap: 0.125em;
+  padding: 0.25em;
   border: 1px solid var(--sorach-border);
-  border-radius: 12px;
+  border-radius: 0.75em;
   background: var(--sorach-paper);
   box-shadow: 0 8px 28px #0003;
 }
 
 .theme-menu button {
   display: grid;
-  grid-template-columns: 20px 1fr 20px;
+  grid-template-columns: 1.25em 1fr 1.25em;
   align-items: center;
-  gap: 9px;
-  padding: 8px;
+  gap: 0.5625em;
+  padding: 0.5em;
   border: 0;
-  border-radius: 8px;
+  border-radius: 0.5em;
   background: var(--sorach-hover-surface);
   color: inherit;
   font: inherit;
@@ -195,8 +196,8 @@ nav > :focus-visible {
 }
 
 .theme-menu button svg {
-  width: 18px;
-  height: 18px;
+  width: 1.125em;
+  height: 1.125em;
 }
 
 .theme-picker > button {

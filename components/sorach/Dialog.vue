@@ -73,7 +73,7 @@ watch(() => props.content, (content) => {
 .dialog-head {
   display: flex;
   justify-content: flex-end;
-  padding: var(--sorach-top) var(--sorach-right) 4px;
+  padding: var(--sorach-top) var(--sorach-right) 0.25em;
 }
 
 .dialog-head > button {
@@ -84,13 +84,13 @@ watch(() => props.content, (content) => {
 .dialog-body {
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 8px var(--sorach-right) var(--sorach-bottom) var(--sorach-left);
+  padding: 0.5em var(--sorach-right) var(--sorach-bottom) var(--sorach-left);
 }
 
 .post {
-  max-width: 700px;
+  max-width: 43.75em;
   margin: 0 auto;
-  padding: clamp(12px, 4vw, 24px);
+  padding: clamp(0.75em, 4vw, 1.5em);
   border: 1px solid var(--sorach-border);
   background: var(--sorach-post);
   overflow-wrap: anywhere;
@@ -98,9 +98,9 @@ watch(() => props.content, (content) => {
 }
 
 .post h2 {
-  margin: 0 0 10px;
+  margin: 0 0 0.625em;
   color: var(--sorach-muted);
-  font-size: 16px;
+  font-size: inherit;
   font-weight: 600;
 }
 

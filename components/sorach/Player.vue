@@ -276,7 +276,7 @@ onBeforeUnmount(() => {
 <style scoped>
 .clip-title {
   margin: 0;
-  font-size: clamp(18px, 1.9cqw, 28px);
+  font-size: clamp(1.125rem, 1.9cqw, 1.75rem);
   font-weight: 650;
   line-height: 1.15;
   letter-spacing: -0.025em;
@@ -285,22 +285,22 @@ onBeforeUnmount(() => {
 .clip-tags {
   display: flex;
   flex-wrap: wrap;
-  margin: 0 0 0 -4px;
+  margin: 0 0 0 -0.25rem;
   padding: 0;
   list-style: none;
-  font-size: 14px;
+  font-size: 0.875rem;
   line-height: 1.35;
 }
 
 .clip-title + .clip-tags {
-  margin-top: 6px;
+  margin-top: 0.375rem;
 }
 
 .clip-tags a {
   display: block;
   box-sizing: border-box;
   height: 100%;
-  padding: 1px 4px;
+  padding: 0.0625rem 0.25rem;
   color: color-mix(in srgb, currentColor, var(--sorach-tag-hover) var(--sorach-hover));
   text-decoration: none;
   font-weight: 600;
@@ -329,11 +329,11 @@ onBeforeUnmount(() => {
 }
 
 .sp-tiny .clip-title {
-  font-size: 16px;
+  font-size: 1rem;
 }
 
 .sp-phone .clip-tags {
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .clip-heart[aria-pressed='true'] svg {
@@ -342,16 +342,16 @@ onBeforeUnmount(() => {
 
 .copy-status {
   position: absolute;
-  inset: 12px 0 auto;
+  inset: 0.75rem 0 auto;
   text-align: center;
-  font-size: 14px;
+  font-size: 0.875rem;
   pointer-events: none;
 }
 
 .copy-status span {
   display: inline-block;
-  padding: 6px 10px;
-  border-radius: 8px;
+  padding: 0.375rem 0.625rem;
+  border-radius: 0.5rem;
   background: #18181be8;
   color: white;
 }

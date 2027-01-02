@@ -206,27 +206,27 @@ onBeforeUnmount(() => {
 
 .catalog-filters {
   /* Часть зазора до сетки уже входит в область нажатия чекбокса. */
-  margin-bottom: calc(28px - var(--sorach-header-padding));
+  margin-bottom: calc(1.75rem - var(--sorach-header-padding));
 }
 
 .filter-row,
 .cover-title {
-  font-size: clamp(13px, 4cqi, 16px);
+  font-size: clamp(0.8125rem, 4cqi, 1rem);
 }
 
 .filter-row {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 clamp(8px, 10cqi - 24px, 20px);
+  gap: 0 clamp(0.5rem, 10cqi - 1.5rem, 1.25rem);
 }
 
 .filter-option {
-  --checkbox-size: 16px;
+  --checkbox-size: 1rem;
   position: relative;
   display: inline-flex;
   align-items: center;
-  gap: clamp(4px, 5cqi - 12px, 7.5px);
+  gap: clamp(0.25rem, 5cqi - 0.75rem, 0.46875rem);
   min-height: calc(var(--checkbox-size) + 2 * var(--sorach-header-padding));
   cursor: pointer;
 }
@@ -249,7 +249,7 @@ onBeforeUnmount(() => {
   .filter-option input {
     appearance: none;
     border: 1px solid var(--sorach-muted);
-    border-radius: 3px;
+    border-radius: 0.1875rem;
     background: var(--sorach-paper);
     cursor: pointer;
   }
@@ -272,16 +272,16 @@ onBeforeUnmount(() => {
 
 .catalog-count {
   margin: 0;
-  padding-left: 20px;
+  padding-left: 1.25rem;
   border-left: 1px solid var(--sorach-border);
   color: var(--sorach-muted);
   font-variant-numeric: tabular-nums;
 }
 
-@media (width < 590px) {
+@media (width < 36.875em) {
   .catalog-count {
     flex-basis: 100%;
-    padding: 0 0 4px;
+    padding: 0 0 0.25rem;
     border-left: 0;
   }
 }
@@ -289,14 +289,14 @@ onBeforeUnmount(() => {
 .tag-filters {
   display: flex;
   flex-wrap: wrap;
-  gap: 5px;
+  gap: 0.3125em;
 }
 
 .tag-filters button,
 .catalog-message button {
   min-width: 0;
   border: 1px solid var(--sorach-hover-border);
-  border-radius: 8px;
+  border-radius: 0.5em;
   background: var(--sorach-hover-surface);
   color: inherit;
   font: inherit;
@@ -304,9 +304,9 @@ onBeforeUnmount(() => {
 }
 
 .tag-filters button {
-  min-height: 39px;
-  /* Поднимаем подпись на 2px, чтобы центрировать строчные буквы. */
-  padding: 0.3px 10.3px 4.3px;
+  min-height: 2.4375em;
+  /* Разница отступов поднимает строчные буквы на 0.125em. */
+  padding: 0.019em 0.644em 0.269em;
   overflow-wrap: anywhere;
 }
 
@@ -318,8 +318,8 @@ onBeforeUnmount(() => {
 
 .catalog-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(130px, 14%)), 1fr));
-  gap: clamp(5px, 0.8vw, 10px);
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, max(8.125rem, 14%)), 1fr));
+  gap: clamp(0.3125rem, 0.8vw, 0.625rem);
   margin: 0;
   padding: 0;
   list-style: none;
@@ -330,7 +330,7 @@ onBeforeUnmount(() => {
   min-width: 0;
   overflow: hidden;
   aspect-ratio: 4 / 3;
-  border-radius: 8px;
+  border-radius: 0.5rem;
   background: var(--sorach-surface);
 }
 
@@ -348,7 +348,7 @@ onBeforeUnmount(() => {
 
 .catalog-cover img {
   object-fit: cover;
-  font-size: 14px;
+  font-size: 0.875rem;
 }
 
 @media (hover: hover) {
@@ -369,7 +369,7 @@ onBeforeUnmount(() => {
 
 .cover-title {
   position: absolute;
-  inset: auto 8px 7px;
+  inset: auto 0.5rem 0.4375rem;
   display: -webkit-box;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
@@ -384,25 +384,25 @@ onBeforeUnmount(() => {
 
 .watched-badge {
   position: absolute;
-  top: 5px;
-  right: 5px;
+  top: 0.3125rem;
+  right: 0.3125rem;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  padding: 3px 6px;
-  border-radius: 5px;
+  gap: 0.25rem;
+  padding: 0.25em 0.5em;
+  border-radius: 0.3125rem;
   background: #202020ed;
   color: #fff;
-  font-size: 12px;
+  font-size: 0.75rem;
 }
 
 .watched-badge svg {
-  width: 14px;
-  height: 14px;
+  width: 0.875rem;
+  height: 0.875rem;
 }
 
 .catalog-empty {
-  margin: 24px 8px;
+  margin: 1.5em 0.5em;
   color: var(--sorach-muted);
   text-align: center;
 }
@@ -412,20 +412,20 @@ onBeforeUnmount(() => {
   display: grid;
   justify-items: center;
   align-content: center;
-  gap: 12px;
+  gap: 0.75em;
   min-height: 100%;
-  padding: 12px;
+  padding: 0.75em;
   text-align: center;
 }
 
 .catalog-message p {
   margin: 0;
-  font-size: clamp(19px, 3vw, 26px);
+  font-size: clamp(1.1875rem, 3vw, 1.625rem);
   font-weight: 650;
 }
 
 .catalog-message button {
-  min-height: 34px;
-  padding: 7px 12px;
+  min-height: 2.125em;
+  padding: 0.4375em 0.75em;
 }
 </style>

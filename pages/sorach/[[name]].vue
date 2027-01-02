@@ -367,15 +367,15 @@ onBeforeUnmount(() => {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 14px;
+  gap: 0.875em;
   height: 100%;
-  padding: 12px;
+  padding: 0.75em;
   text-align: center;
 }
 
 .sorach-message h1 {
   margin: 0;
-  font-size: clamp(20px, 4vw, 30px);
+  font-size: clamp(1.25rem, 4vw, 1.875rem);
   font-weight: 650;
   letter-spacing: -0.02em;
 }
@@ -387,8 +387,8 @@ onBeforeUnmount(() => {
 .sorach-message button,
 .sorach-message a {
   border: 1px solid var(--sorach-hover-border);
-  border-radius: 8px;
-  padding: 8px 14px;
+  border-radius: 0.5em;
+  padding: 0.5em 0.875em;
   background: var(--sorach-surface);
   font: inherit;
   cursor: pointer;

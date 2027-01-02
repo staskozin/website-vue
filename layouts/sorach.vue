@@ -120,7 +120,7 @@ html:has(.sorach-shell) {
 }
 
 .sorach-shell {
-  --sorach-gutter: 12px;
+  --sorach-gutter: 0.75rem;
   --sorach-header-padding: var(--sorach-gutter);
   --sorach-top: max(var(--sorach-gutter), env(safe-area-inset-top));
   --sorach-right: max(var(--sorach-gutter), env(safe-area-inset-right));
@@ -149,14 +149,14 @@ html:has(.sorach-shell) {
   padding-bottom: var(--sorach-bottom);
   background: var(--sorach-paper);
   color: var(--sorach-ink);
-  font-size: 16px;
+  font-size: 1rem;
   line-height: 1.35;
 }
 
 @media screen and (min-width: 667px) {
   .sorach-shell {
-    --sorach-gutter: 24px;
-    --sorach-header-padding: 16px;
+    --sorach-gutter: 1.5rem;
+    --sorach-header-padding: 1rem;
   }
 }
 
@@ -216,17 +216,21 @@ html:has(.sorach-shell) {
 }
 
 .sorach-shell > .consent-banner {
+  font-size: 1.125rem;
   right: var(--sorach-right);
   bottom: var(--sorach-bottom);
   max-width: calc(100% - var(--sorach-left) - var(--sorach-right));
+  max-height: calc(100dvh - var(--sorach-top) - var(--sorach-bottom));
+  overflow: auto;
+  overflow-wrap: anywhere;
   transition: box-shadow var(--sorach-theme-duration) cubic-bezier(.4, 0, .2, 1);
 }
 
 .sorach-shell > .consent-banner button,
 .sorach-shell > .consent-banner button:enabled:hover {
   border: 0;
-  padding: 9px 14px 11px;
-  border-radius: 8px;
+  padding: 0.5625rem 0.875rem 0.6875rem;
+  border-radius: 0.5rem;
   background-color: color-mix(in srgb, var(--sorach-accent), black calc(var(--sorach-hover) / 10));
   color: var(--sorach-on-accent);
   font-weight: 600;
