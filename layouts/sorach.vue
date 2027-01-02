@@ -263,6 +263,13 @@ html:has(.sorach-shell) {
   margin-inline: var(--sorach-left) var(--sorach-right);
 }
 
+@media (width < 667px) and (orientation: portrait) {
+  .sorach-main:has(.sorach-feed) {
+    --sorach-full-width: 1;
+    margin-inline: env(safe-area-inset-left) env(safe-area-inset-right);
+  }
+}
+
 .sorach-shell :focus-visible {
   outline: 2px solid var(--sorach-accent);
   outline-offset: 2px;

@@ -73,6 +73,14 @@ onBeforeUnmount(() => controller?.destroy())
   object-fit: contain;
 }
 
+.sp-phone .sp-media {
+  border-radius: 0;
+}
+
+.sp-phone .sp-media > :slotted(video:not(:fullscreen)) {
+  object-fit: cover;
+}
+
 .sp-caption,
 .sp-actions {
   position: absolute;

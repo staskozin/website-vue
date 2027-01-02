@@ -5,6 +5,7 @@ export type PlayerLayoutInput = {
   videoWidth: number
   videoHeight: number
   actionCount: number
+  phone?: boolean
   captionHeight?: number
   actionsHeight?: number
 }
@@ -17,6 +18,7 @@ export function calculatePlayerLayout({
   videoWidth,
   videoHeight,
   actionCount,
+  phone = w < 667 && h >= w,
   captionHeight = 0,
   actionsHeight = 0,
 }: PlayerLayoutInput) {
@@ -24,37 +26,40 @@ export function calculatePlayerLayout({
     return null
   }
 
-  const scale = Math.min(w / videoWidth, h / videoHeight)
-  const width = videoWidth * scale
-  const height = videoHeight * scale
+  // На телефоне обрезаем только избыток высоты через object-fit: cover.
+  // Сам <video> остаётся в видимой области вместе со штатными контролами.
+  const width = phone ? w : Math.min(w, h * videoWidth / videoHeight)
+  const height = Math.min(h, w * videoHeight / videoWidth)
   const gutter = Math.max(0, (w - width) / 2)
   const free = Math.max(0, h - height)
-  const compact = w <= 650
-  const phone = compact && h >= w
+  const compact = phone || w <= 650
   const short = h <= 550
   const landscape = videoWidth > videoHeight
   const tiny = phone && w <= 355
   const size = tiny || (short && !phone) ? 38 : phone ? 42 : compact ? 44 : 48
-  const horizontal = phone || short
-  const actionGap = horizontal ? 6 : 12
-  const actionsWidth = horizontal ? actionCount * size + (actionCount - 1) * actionGap : size
-  const row = Math.max(captionHeight, actionsHeight, size)
-  const bottomSpace = 12 + row + 12
+  const rowHeight = Math.max(captionHeight, actionsHeight, size)
+  const bottomSpace = 12 + rowHeight + 12
   const below = phone && free >= bottomSpace
   const top = below ? Math.min(free / 2, free - bottomSpace) : free / 2
 
+  const overlayPad = tiny ? 12 : compact ? 16 : short ? 14 : clamp(w * 0.02, 16, 32)
+  const pad = below ? 12 : overlayPad
+  // Отступы считаем от границ кадра. Если ряд не помещается вместе
+  // с подписью, ставим кнопки в столбик, не расширяя слой за края видео.
+  const innerWidth = width - 2 * pad
+  const rowGap = 6
+  const rowWidth = actionCount * size + (actionCount - 1) * rowGap
+  const horizontal = (phone || short) && (
+    below || innerWidth >= 100 + 12 + rowWidth || (!phone && gutter >= rowWidth + 32)
+  )
+  const actionGap = horizontal ? rowGap : 12
+  const actionsWidth = horizontal ? rowWidth : size
   const outside = !phone && gutter >= actionsWidth + 32
   const sideInset = 20
   const sideWidth = gutter - 2 * sideInset
   const left = !phone && sideWidth >= 180
   const reserve = outside ? 0 : actionsWidth + (horizontal ? 12 : 14)
-  const overlayPad = tiny ? 12 : compact ? 16 : short ? 14 : clamp(w * 0.02, 16, 32)
-  const pad = below ? 0 : overlayPad
-  // В узком кадре используем свободное пространство по сторонам, чтобы текст
-  // и кнопки оставались доступны даже при повороте телефона.
-  const overlayWidth = Math.min(w, Math.max(width, 2 * pad + reserve + 100))
-  const rowWidth = phone ? w : overlayWidth
-  const rowX = (w - rowWidth) / 2
+
   const videoBottom = h - top - height
   // Место для штатных контролов нужно только элементам поверх видео.
   const overlayBottom = videoBottom + Math.min(56, height / 3)
@@ -69,9 +74,9 @@ export function calculatePlayerLayout({
     overlayNavCenter,
     captionPosition: below ? 'below' : left ? 'left' : 'overlay',
     actionsPosition: below ? 'below' : outside ? 'right' : 'overlay',
-    captionWidth: left ? sideWidth : Math.max(0, rowWidth - 2 * pad - reserve),
-    captionX: left ? sideInset : rowX + pad,
-    actionsX: outside ? gutter + width + 16 : rowX + rowWidth - pad - actionsWidth,
+    captionWidth: left ? sideWidth : Math.max(0, innerWidth - reserve),
+    captionX: left ? sideInset : gutter + pad,
+    actionsX: outside ? gutter + width + 16 : gutter + width - pad - actionsWidth,
     actionsWidth,
     rowTop: below ? top + height + 12 : null,
     captionBottom: below ? null : captionBottom,

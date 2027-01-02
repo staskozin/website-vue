@@ -45,7 +45,12 @@ export function createPlayerLayout(
 
   function update() {
     const { width, height } = root.getBoundingClientRect()
-    const input = { ...readSource(), containerWidth: width, containerHeight: height }
+    const input = {
+      ...readSource(),
+      containerWidth: width,
+      containerHeight: height,
+      phone: getComputedStyle(root).getPropertyValue('--sorach-full-width').trim() === '1',
+    }
 
     // Подставляем размеры области до получения метаданных. Видеокадр
     // сохраняет собственные пропорции благодаря object-fit.

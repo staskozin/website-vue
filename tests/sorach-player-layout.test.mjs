@@ -20,6 +20,43 @@ test('uses the available room below a phone video before overlaying its captions
   assert.equal(layout({ containerHeight: 0 }), null)
 })
 
+test('keeps the same insets from the video as mobile browser bars change height', () => {
+  for (const containerHeight of [600, 618, 656, 700]) {
+    for (const actionCount of [2, 3]) {
+      const result = layout({ containerWidth: 393, containerHeight, actionCount })
+      const { video, captionX, actionsX, actionsWidth } = result
+      assert.deepEqual(video, { x: 0, y: 0, width: 393, height: containerHeight })
+      assert.equal(result.actionsPosition, 'overlay')
+      assert.ok(Math.abs(captionX - video.x - 16) < 1e-6)
+      assert.ok(Math.abs(video.x + video.width - actionsX - actionsWidth - 16) < 1e-6)
+    }
+  }
+})
+
+test('uses a column when three buttons would crowd the caption in a narrow video', () => {
+  const result = layout({ containerWidth: 250, containerHeight: 440, actionCount: 3 })
+  assert.equal(result.horizontal, false)
+  assert.ok(result.captionWidth >= 100)
+  assert.equal(result.captionX - result.video.x, 12)
+  assert.equal(result.video.x + result.video.width - result.actionsX - result.actionsWidth, 12)
+})
+
+test('keeps a wide clip intact with space below it and insets from the screen', () => {
+  const result = layout({ videoWidth: 1280, videoHeight: 720 })
+  assert.equal(result.video.width, 390)
+  assert.equal(result.video.height, 390 * 720 / 1280)
+  assert.equal(result.actionsPosition, 'below')
+  assert.equal(result.captionX, 12)
+  assert.equal(result.actionsX + result.actionsWidth, 390 - 12)
+})
+
+test('uses viewport orientation even when the header makes the player shorter than its width', () => {
+  const container = { containerWidth: 390, containerHeight: 370 }
+  assert.equal(layout({ ...container, phone: true }).video.width, 390)
+  const rotated = layout({ ...container, phone: false })
+  assert.equal(rotated.video.width, 370 * 704 / 1280)
+})
+
 test('checks desktop gutters independently', () => {
   const wide = layout({ containerWidth: 1440, containerHeight: 900 })
   assert.equal(wide.captionPosition, 'left')
@@ -78,7 +115,13 @@ test('fits the prototype formats and two or three buttons in the available area'
           }))
           const { video } = result
           const eps = 1e-6
-          assert.ok(Math.abs(video.width / video.height - videoWidth / videoHeight) < eps)
+          if (result.phone) {
+            assert.equal(video.x, 0)
+            assert.equal(video.width, containerWidth)
+            assert.ok(Math.abs(video.height - Math.min(containerHeight, containerWidth * videoHeight / videoWidth)) < eps)
+          } else {
+            assert.ok(Math.abs(video.width / video.height - videoWidth / videoHeight) < eps)
+          }
           assert.ok(video.x >= -eps && video.y >= -eps)
           assert.ok(video.y + video.height <= containerHeight + eps)
           assert.ok(video.x + video.width <= containerWidth + eps)
@@ -87,12 +130,19 @@ test('fits the prototype formats and two or three buttons in the available area'
           assert.ok(result.captionX >= 0)
           assert.ok(result.actionsX + result.actionsWidth <= containerWidth + eps)
           assert.ok(result.captionX + result.captionWidth <= result.actionsX + eps)
+          if (result.captionPosition === 'overlay') {
+            assert.ok(result.captionX >= video.x + 12 - eps)
+          }
+          if (result.actionsPosition === 'overlay') {
+            assert.ok(result.actionsX >= video.x + 12 - eps)
+            assert.ok(result.actionsX + result.actionsWidth <= video.x + video.width - 12 + eps)
+          }
           if (result.horizontal) {
             assert.equal(result.actionsWidth, actionCount * result.size + (actionCount - 1) * result.actionGap)
           }
           if (result.captionPosition === 'below') {
-            assert.ok(Math.abs(result.captionX - video.x) < eps)
-            assert.ok(Math.abs(result.actionsX + result.actionsWidth - video.x - video.width) < eps)
+            assert.equal(result.captionX, 12)
+            assert.equal(result.actionsX + result.actionsWidth, containerWidth - 12)
             assert.equal(result.captionBottom, null)
             assert.equal(result.actionsBottom, null)
             assert.ok(result.rowTop >= video.y + video.height)
