@@ -59,8 +59,8 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsideClick
         <a v-else :href="href ?? undefined" class="nav-button catalog-link"
           @click="followCatalog($event, navigate)">Каталог</a>
       </NuxtLink>
-      <button type="button" class="nav-button" @click="emit('about')">О Сораче</button>
-      <NuxtLink class="nav-button" to="/">На главную</NuxtLink>
+      <button type="button" class="nav-button" @click="emit('about')">Что?</button>
+      <NuxtLink class="nav-button" to="/">Главная</NuxtLink>
     </nav>
 
     <div ref="picker" class="theme-picker" @keydown.esc.stop="closeMenu(true)">
@@ -116,9 +116,15 @@ nav > :focus-visible {
 
 .logo-link {
   flex: 0 0 auto;
-  width: clamp(60px, 18cqi, 156px);
+  width: clamp(60px, 50cqi - 76px, 120px);
   padding-left: var(--sorach-left);
   color: var(--sorach-ink);
+}
+
+@media screen and (min-width: 667px) {
+  .logo-link {
+    width: min(18cqi, 156px);
+  }
 }
 
 .logo-link:hover {
