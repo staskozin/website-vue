@@ -9,7 +9,8 @@ class FocusedElement {
   }
 
   matches(selectors) {
-    return selectors.split(', ').includes(this.selector)
+    const options = selectors.split(', ')
+    return options.includes(this.selector) || (this.selector === '.clip-play' && options.includes('button'))
   }
 }
 
@@ -21,12 +22,47 @@ function fakePage(t) {
   }
   globalThis.document = document
   globalThis.HTMLElement = FocusedElement
+  globalThis.HTMLVideoElement = class extends FocusedElement {}
   t.after(() => {
     delete globalThis.document
     delete globalThis.HTMLElement
+    delete globalThis.HTMLVideoElement
   })
   return { document, matches }
 }
+
+test('allows swipes on the play surface but keeps seeking and volume gestures in the player', t => {
+  fakePage(t)
+  const moves = []
+  const gestures = createFeedGestures(direction => moves.push(direction), () => false)
+  const finger = { identifier: 1, clientX: 100, clientY: 300 }
+  for (const selector of ['.seek', 'input', 'button', '.clip-play']) {
+    gestures.startSwipe({
+      type: 'touchstart',
+      touches: [finger],
+      composedPath: () => [new FocusedElement(selector)],
+    })
+    gestures.endSwipe({ touches: [], changedTouches: [{ ...finger, clientY: 150 }] })
+  }
+  assert.deepEqual(moves, [1])
+})
+
+test('ignores a wheel gesture starting over the timeline, including its inertia', t => {
+  fakePage(t)
+  const moves = []
+  const gestures = createFeedGestures(direction => moves.push(direction), () => false)
+  function wheel(selector, timeStamp) {
+    gestures.wheel({
+      type: 'wheel', timeStamp, deltaMode: 0, deltaX: 0, deltaY: 70,
+      composedPath: () => [new FocusedElement(selector)],
+    })
+  }
+  wheel('.seek', 0)
+  wheel('.clip-play', 50)
+  assert.deepEqual(moves, [])
+  wheel('.clip-play', 300)
+  assert.deepEqual(moves, [1])
+})
 
 function press(gestures, key, properties = {}, target = new FocusedElement('video')) {
   let prevented = false

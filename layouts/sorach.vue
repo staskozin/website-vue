@@ -306,6 +306,13 @@ html:has(.sorach-shell) {
   box-shadow: inset 0 2px 4px #0002;
 }
 
+.sorach-feed .sorach-round {
+  box-sizing: border-box;
+  width: var(--sp-size, 48px);
+  height: var(--sp-size, 48px);
+}
+
+.clip-tools .sorach-round,
 .sp[data-actions='overlay'] .clip-button,
 .sp-nav-overlay:not([hidden]) ~ .feed-nav .sorach-round {
   --round-base: #2d2d30db;

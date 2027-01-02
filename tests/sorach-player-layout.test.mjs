@@ -27,6 +27,11 @@ test('keeps the same insets from the video as mobile browser bars change height'
       const { video, captionX, actionsX, actionsWidth } = result
       assert.deepEqual(video, { x: 0, y: 0, width: 393, height: containerHeight })
       assert.equal(result.actionsPosition, 'overlay')
+      assert.equal(result.pad, 16)
+      assert.equal(result.size, 42)
+      assert.equal(result.seekHeight, 32)
+      assert.equal(result.captionBottom, result.seekHeight + 4)
+      assert.equal(result.actionsBottom, result.captionBottom)
       assert.ok(Math.abs(captionX - video.x - 16) < 1e-6)
       assert.ok(Math.abs(video.x + video.width - actionsX - actionsWidth - 16) < 1e-6)
     }
@@ -67,26 +72,40 @@ test('checks desktop gutters independently', () => {
   assert.equal(narrow.actionsPosition, 'right')
 })
 
-test('keeps both arrows inside a landscape video in a tall window', () => {
+test('centers both arrows between the fullscreen button and the actions in a tall window', () => {
   for (const actionCount of [2, 3]) {
     const actionsHeight = actionCount * 48 + (actionCount - 1) * 12
-    const { video, overlayNavCenter, actionsBottom } = layout({
+    const { video, overlayNavCenter, actionsBottom, size, pad } = layout({
       containerWidth: 859, containerHeight: 1223, videoWidth: 1280, videoHeight: 704,
       actionCount, actionsHeight,
     })
-    const halfNav = (2 * 46 + 10) / 2
+    const halfNav = (2 * size + 12) / 2
+    const toolsBottom = video.y + pad + size
     const actionsTop = 1223 - actionsBottom - actionsHeight
-    assert.ok(overlayNavCenter - halfNav > video.y)
+    assert.ok(overlayNavCenter - halfNav > toolsBottom)
     assert.ok(overlayNavCenter + halfNav < actionsTop)
-    assert.equal(overlayNavCenter, (video.y + actionsTop) / 2)
+    assert.equal(overlayNavCenter, (toolsBottom + actionsTop) / 2)
   }
 })
 
-test('uses the full left gutter between the caption insets on wide screens', () => {
+test('moves actions into a row when a short frame cannot fit a column with the arrows', () => {
+  const result = layout({
+    containerWidth: 652, containerHeight: 900, videoWidth: 1280, videoHeight: 704,
+    actionCount: 3, actionsHeight: 48,
+  })
+  assert.equal(result.horizontal, true)
+  const halfNav = result.size + 6
+  assert.ok(result.overlayNavCenter - halfNav > result.video.y + result.pad + result.size)
+  assert.ok(result.overlayNavCenter + halfNav < 900 - result.actionsBottom - result.size)
+})
+
+test('uses equal insets on both sides of the video on wide screens', () => {
   const wide = layout({ containerWidth: 2512, containerHeight: 1280 })
   assert.equal(wide.captionPosition, 'left')
-  assert.equal(wide.captionX, 20)
-  assert.equal(wide.captionWidth, wide.video.x - 40)
+  assert.equal(wide.pad, 16)
+  assert.equal(wide.captionX, wide.pad)
+  assert.equal(wide.captionWidth, wide.video.x - 2 * wide.pad)
+  assert.equal(wide.actionsX, wide.video.x + wide.video.width + wide.pad)
 })
 
 test('fits the prototype formats and two or three buttons in the available area', () => {
@@ -131,11 +150,11 @@ test('fits the prototype formats and two or three buttons in the available area'
           assert.ok(result.actionsX + result.actionsWidth <= containerWidth + eps)
           assert.ok(result.captionX + result.captionWidth <= result.actionsX + eps)
           if (result.captionPosition === 'overlay') {
-            assert.ok(result.captionX >= video.x + 12 - eps)
+            assert.ok(Math.abs(result.captionX - video.x - result.pad) < eps)
           }
           if (result.actionsPosition === 'overlay') {
             assert.ok(result.actionsX >= video.x + 12 - eps)
-            assert.ok(result.actionsX + result.actionsWidth <= video.x + video.width - 12 + eps)
+            assert.ok(Math.abs(result.actionsX + result.actionsWidth - video.x - video.width + result.pad) < eps)
           }
           if (result.horizontal) {
             assert.equal(result.actionsWidth, actionCount * result.size + (actionCount - 1) * result.actionGap)
@@ -149,9 +168,9 @@ test('fits the prototype formats and two or three buttons in the available area'
             assert.ok(result.rowTop + captionHeight <= containerHeight + eps)
           } else {
             const bottom = containerHeight - video.y - video.height
-            const overlay = bottom + Math.min(56, video.height / 3)
-            assert.equal(result.captionBottom, result.captionPosition === 'left' ? bottom : overlay)
-            assert.equal(result.actionsBottom, result.actionsPosition === 'right' ? bottom : overlay)
+            const overlayBottom = bottom + result.seekHeight + 4
+            assert.equal(result.captionBottom, result.captionPosition === 'left' ? bottom : overlayBottom)
+            assert.equal(result.actionsBottom, result.actionsPosition === 'right' ? bottom : overlayBottom)
           }
           if (result.captionPosition === 'left') {
             assert.ok(result.captionX + result.captionWidth < video.x)

@@ -1,6 +1,8 @@
 <script setup lang="ts">
 import Icon from './Icon.vue'
 import PlayerLayout from './PlayerLayout.vue'
+import PlayerTools from './PlayerTools.vue'
+import SeekBar from './SeekBar.vue'
 import { mediaUrl, videoPath, type SorachVideo } from '../../shared/sorach/collection'
 import { catalogLocation } from '../../shared/sorach/catalog'
 import { readBrowserValue, writeBrowserValue, type SorachDialog } from '../../shared/sorach/browser-state'
@@ -9,6 +11,13 @@ const props = defineProps<{ clip: SorachVideo | undefined; liked: boolean; prese
 const emit = defineEmits<{ played: [id: number]; failed: [id: number]; like: [id: number] }>()
 
 const video = useTemplateRef('video')
+const screen = useTemplateRef('screen')
+const paused = ref(true)
+const hasPlayed = ref(false)
+const volume = ref(1)
+const muted = ref(false)
+const duration = ref(0)
+const indicator = ref<'play' | 'pause'>()
 const videoWidth = ref(0)
 const videoHeight = ref(0)
 const idle = ref(false)
@@ -29,13 +38,10 @@ const useNativeShare = computed(() => {
 
 let pointer: MediaQueryList | undefined
 let active = true
-let hasPlayed = false
 let resumeAfterDialog = false
 let playbackRequest = 0
 let idleTimer: ReturnType<typeof setTimeout> | undefined
 let copyTimer: ReturnType<typeof setTimeout> | undefined
-let lastVolume = 1
-let lastMuted = false
 
 function awake() {
   if (!active) return
@@ -47,31 +53,32 @@ function awake() {
 }
 
 function captureSound(element: HTMLVideoElement) {
-  lastVolume = element.volume
-  lastMuted = element.muted
+  volume.value = element.volume
+  muted.value = element.muted
 }
 
 function rememberSound() {
   const element = video.value
   if (!element || !active) return
-  if (element.volume !== lastVolume) writeBrowserValue('volume', element.volume)
-  if (element.muted !== lastMuted) writeBrowserValue('muted', element.muted)
+  if (element.volume !== volume.value) writeBrowserValue('volume', element.volume)
+  if (element.muted !== muted.value) writeBrowserValue('muted', element.muted)
   captureSound(element)
 }
 
 function restoreSound(element: HTMLVideoElement) {
-  const volume = readBrowserValue('volume')
-  element.volume = typeof volume === 'number' && volume >= 0 && volume <= 1 ? volume : 0.5
+  const saved = readBrowserValue('volume')
+  element.volume = typeof saved === 'number' && saved >= 0 && saved <= 1 ? saved : 0.5
   element.muted = readBrowserValue('muted') === true
 
   // volumechange приходит асинхронно и читает уже установленные значения.
   captureSound(element)
 }
 
-function readDimensions() {
+function readMetadata() {
   if (!active || !video.value) return
   videoWidth.value = video.value.videoWidth
   videoHeight.value = video.value.videoHeight
+  duration.value = Number.isFinite(video.value.duration) ? video.value.duration : 0
 }
 
 function playing() {
@@ -82,15 +89,18 @@ function playing() {
     element.pause()
     return
   }
-  if (!hasPlayed) {
-    hasPlayed = true
+  paused.value = false
+  if (!hasPlayed.value) {
+    hasPlayed.value = true
     emit('played', props.presentation)
   }
   awake()
 }
 
-function blockPlayback() {
+function syncPlayback() {
   if (!active || !props.clip || dialog.value) video.value?.pause()
+  paused.value = video.value?.paused ?? true
+  awake()
 }
 
 function failed() {
@@ -107,6 +117,7 @@ async function play(element: HTMLVideoElement, allowMutedFallback = false) {
     await element.play()
   } catch (error) {
     if (!active || dialog.value || request !== playbackRequest) return
+    paused.value = element.paused
 
     const name = errorName(error)
     if (name === 'NotAllowedError' && allowMutedFallback && !element.muted) {
@@ -120,11 +131,38 @@ async function play(element: HTMLVideoElement, allowMutedFallback = false) {
   }
 }
 
+function resume() {
+  if (video.value && active && props.clip && !dialog.value) void play(video.value)
+}
+
+function togglePlayback() {
+  const element = video.value
+  if (!element || !props.clip || dialog.value) return
+  if (element.paused) {
+    indicator.value = 'play'
+    resume()
+  } else {
+    indicator.value = 'pause'
+    playbackRequest++
+    element.pause()
+  }
+}
+
+function onSpace(event: KeyboardEvent) {
+  if (event.code !== 'Space' || event.defaultPrevented || event.isComposing
+    || event.altKey || event.ctrlKey || event.metaKey || event.shiftKey
+    || !props.clip || dialog.value || document.querySelector('.theme-picker [aria-expanded="true"]')) return
+  if (event.target !== document.body && event.target !== screen.value && event.target !== video.value
+    && !(event.target instanceof HTMLInputElement && screen.value?.contains(event.target))) return
+  event.preventDefault()
+  if (!event.repeat) togglePlayback()
+}
+
 watch(dialog, (opened, previous) => {
   const element = video.value
   if (!element || !active) return
   if (opened && !previous) {
-    resumeAfterDialog = hasPlayed && !element.paused && !element.ended
+    resumeAfterDialog = hasPlayed.value && !element.paused && !element.ended
     playbackRequest++
     element.pause()
     awake()
@@ -174,7 +212,7 @@ function describe() {
 function startClip() {
   const element = video.value
   if (!element || !props.clip) return
-  readDimensions()
+  readMetadata()
   restoreSound(element)
   if (element.error) {
     failed()
@@ -191,6 +229,7 @@ onMounted(() => {
   pointer = window.matchMedia('(pointer: coarse) and (hover: none)')
   syncPointer()
   pointer.addEventListener('change', syncPointer)
+  window.addEventListener('keydown', onSpace)
   startClip()
 })
 
@@ -206,8 +245,11 @@ function stopClip() {
 const clipSources = [src, () => props.presentation] as const
 watch(clipSources, () => {
   stopClip()
-  hasPlayed = false
+  hasPlayed.value = false
   resumeAfterDialog = false
+  paused.value = true
+  indicator.value = undefined
+  duration.value = 0
   idle.value = false
   copyMessage.value = ''
   videoWidth.value = 0
@@ -227,6 +269,7 @@ onBeforeUnmount(() => {
   stopClip()
   active = false
   pointer?.removeEventListener('change', syncPointer)
+  window.removeEventListener('keydown', onSpace)
 })
 </script>
 
@@ -234,10 +277,30 @@ onBeforeUnmount(() => {
   <PlayerLayout :hidden="!clip" :presentation="presentation"
     :video-width="videoWidth" :video-height="videoHeight" :idle="idle"
     :action-count="clip?.description ? 3 : 2" @pointermove="awake">
-    <video ref="video" :src="src" controls loop playsinline preload="metadata"
-      :aria-label="clip?.title || 'Ролик Сорача'" @loadedmetadata="readDimensions" @resize="readDimensions"
-      @playing="playing" @pause="awake" @play="blockPlayback" @volumechange="rememberSound"
-      @error="video?.error && failed()" />
+    <div ref="screen" class="clip-screen">
+      <div class="clip-frame" :style="{ '--ratio': videoWidth / videoHeight || 1 }">
+        <video ref="video" :src="src" loop playsinline preload="metadata"
+          :aria-label="clip?.title || 'Ролик Сорача'" @loadedmetadata="readMetadata" @resize="readMetadata"
+          @durationchange="readMetadata" @playing="playing" @pause="syncPlayback" @play="syncPlayback"
+          @volumechange="rememberSound" @error="video?.error && failed()" />
+
+        <button type="button" class="clip-play" :aria-label="paused ? 'Воспроизвести' : 'Пауза'"
+          aria-keyshortcuts="Space" @click="togglePlayback">
+          <span v-if="indicator || (paused && !hasPlayed)" :key="indicator" class="clip-indicator"
+            :class="{ flash: indicator }" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path v-if="indicator === 'pause'" d="M5 3h5v18H5zM14 3h5v18h-5z" />
+              <path v-else d="M6 2.5 21 12 6 21.5Z" />
+            </svg>
+          </span>
+        </button>
+
+        <PlayerTools v-if="video && screen && clip" :video="video" :screen="screen"
+          :volume="volume" :muted="muted" :coarse-pointer="coarsePointer" :idle="idle" />
+        <SeekBar v-if="video && duration" :key="presentation" :video="video" :duration="duration"
+          :paused="paused" @resume="resume" />
+      </div>
+    </div>
 
     <template v-if="clip" #caption>
       <h1 v-if="clip.title" class="clip-title">{{ clip.title }}</h1>
@@ -274,6 +337,88 @@ onBeforeUnmount(() => {
 </template>
 
 <style scoped>
+.clip-screen,
+.clip-frame,
+video {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.clip-frame {
+  position: relative;
+}
+
+.clip-screen:fullscreen {
+  --sp-radius: 0rem;
+  display: grid;
+  place-items: center;
+  background: black;
+}
+
+.clip-screen:fullscreen .clip-frame {
+  width: min(100vw, 100vh * var(--ratio));
+  height: min(100vh, 100vw / var(--ratio));
+}
+
+video {
+  object-fit: contain;
+  border-radius: var(--sp-radius);
+}
+
+.sp-phone .clip-screen:not(:fullscreen) video {
+  object-fit: cover;
+}
+
+.clip-play {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: white;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.clip-frame .clip-play:focus-visible {
+  outline-offset: -3px;
+}
+
+.clip-indicator {
+  display: grid;
+  place-items: center;
+  width: 4.625rem;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: #0c0c0e99;
+  pointer-events: none;
+}
+
+.clip-indicator svg {
+  width: 1.875rem;
+}
+
+.clip-indicator.flash {
+  animation: flash 520ms ease-out forwards;
+}
+
+@keyframes flash {
+  0% { opacity: 0; scale: 0.82; }
+  20%, 50% { opacity: 1; }
+  100% { opacity: 0; scale: 1.18; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .clip-indicator.flash {
+    scale: 1 !important;
+  }
+}
+
 .clip-title {
   margin: 0;
   font-size: clamp(1.125rem, 1.9cqw, 1.75rem);

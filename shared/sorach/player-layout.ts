@@ -10,7 +10,8 @@ export type PlayerLayoutInput = {
   actionsHeight?: number
 }
 
-const clamp = (value: number, min: number, max: number) => Math.max(min, Math.min(max, value))
+const seekHeight = 32
+const overlayBottomInset = seekHeight + 4
 
 export function calculatePlayerLayout({
   containerWidth: w,
@@ -27,7 +28,7 @@ export function calculatePlayerLayout({
   }
 
   // На телефоне обрезаем только избыток высоты через object-fit: cover.
-  // Сам <video> остаётся в видимой области вместе со штатными контролами.
+  // Сам <video> остаётся в видимой области вместе с полосой перемотки.
   const width = phone ? w : Math.min(w, h * videoWidth / videoHeight)
   const height = Math.min(h, w * videoHeight / videoWidth)
   const gutter = Math.max(0, (w - width) / 2)
@@ -38,36 +39,41 @@ export function calculatePlayerLayout({
   const tiny = phone && w <= 355
   const size = tiny || (short && !phone) ? 38 : phone ? 42 : compact ? 44 : 48
   const rowHeight = Math.max(captionHeight, actionsHeight, size)
-  const bottomSpace = 12 + rowHeight + 12
+  const belowInset = 12
+  const bottomSpace = rowHeight + 2 * belowInset
   const below = phone && free >= bottomSpace
   const top = below ? Math.min(free / 2, free - bottomSpace) : free / 2
 
-  const overlayPad = tiny ? 12 : compact ? 16 : short ? 14 : clamp(w * 0.02, 16, 32)
-  const pad = below ? 12 : overlayPad
+  const pad = below || tiny ? belowInset : 16
   // Отступы считаем от границ кадра. Если ряд не помещается вместе
   // с подписью, ставим кнопки в столбик, не расширяя слой за края видео.
   const innerWidth = width - 2 * pad
   const rowGap = 6
+  const columnGap = 12
   const rowWidth = actionCount * size + (actionCount - 1) * rowGap
-  const horizontal = (phone || short) && (
-    below || innerWidth >= 100 + 12 + rowWidth || (!phone && gutter >= rowWidth + 32)
+  // Справа в кадре по высоте должны поместиться полный экран,
+  // две стрелки и кнопки действий, даже в высоком окне с широким видео.
+  const columnCount = 1 + 2 + actionCount
+  const columnHeight = columnCount * size + (columnCount - 1) * columnGap
+  const fitsColumn = height - pad - overlayBottomInset >= columnHeight
+  const horizontal = (phone || short || !fitsColumn) && (
+    below || innerWidth >= 100 + 12 + rowWidth || (!phone && gutter >= rowWidth + 2 * pad)
   )
-  const actionGap = horizontal ? rowGap : 12
+  const actionGap = horizontal ? rowGap : columnGap
   const actionsWidth = horizontal ? rowWidth : size
-  const outside = !phone && gutter >= actionsWidth + 32
-  const sideInset = 20
-  const sideWidth = gutter - 2 * sideInset
+  const outside = !phone && gutter >= actionsWidth + 2 * pad
+  const sideWidth = gutter - 2 * pad
   const left = !phone && sideWidth >= 180
   const reserve = outside ? 0 : actionsWidth + (horizontal ? 12 : 14)
 
   const videoBottom = h - top - height
-  // Место для штатных контролов нужно только элементам поверх видео.
-  const overlayBottom = videoBottom + Math.min(56, height / 3)
+  const overlayBottom = videoBottom + overlayBottomInset
   const captionBottom = left ? videoBottom : overlayBottom
   // Для стрелок хватает более узкого поля, чем для кнопок действий.
-  // Внутри кадра центрируем их в свободном месте над кнопками.
+  // Внутри кадра центрируем их между верхней и нижней группами.
+  const toolsBottom = top + pad + size
   const actionsTop = h - overlayBottom - actionsHeight
-  const overlayNavCenter = gutter < 54 ? (top + actionsTop) / 2 : null
+  const overlayNavCenter = gutter < size + pad ? (toolsBottom + actionsTop) / 2 : null
 
   return {
     video: { x: gutter, y: top, width, height },
@@ -75,13 +81,15 @@ export function calculatePlayerLayout({
     captionPosition: below ? 'below' : left ? 'left' : 'overlay',
     actionsPosition: below ? 'below' : outside ? 'right' : 'overlay',
     captionWidth: left ? sideWidth : Math.max(0, innerWidth - reserve),
-    captionX: left ? sideInset : gutter + pad,
-    actionsX: outside ? gutter + width + 16 : gutter + width - pad - actionsWidth,
+    captionX: left ? pad : gutter + pad,
+    actionsX: outside ? gutter + width + pad : gutter + width - pad - actionsWidth,
     actionsWidth,
-    rowTop: below ? top + height + 12 : null,
+    rowTop: below ? top + height + pad : null,
     captionBottom: below ? null : captionBottom,
     actionsBottom: below ? null : outside ? videoBottom : overlayBottom,
-    captionMaxHeight: below ? videoBottom - 12 : h - captionBottom - 4,
+    captionMaxHeight: below ? videoBottom - pad : left ? height : Math.max(0, h - captionBottom - toolsBottom - pad),
+    pad,
+    seekHeight,
     size,
     actionGap,
     horizontal,

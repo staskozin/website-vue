@@ -5,21 +5,16 @@ const WHEEL_IDLE_MS = 180
 const WHEEL_DISTANCE = 24
 const SWIPE_DISTANCE = 48
 
-function ignoresFeedGesture(event: MouseEvent | TouchEvent, clientY: number) {
+function ignoresFeedGesture(event: MouseEvent | TouchEvent) {
   return event.composedPath().some((target) => {
     if (target instanceof HTMLVideoElement) {
-      if ((target as FullscreenVideo).webkitDisplayingFullscreen) {
-        return true
-      }
-      // Браузер скрывает DOM штатных контролов. Оставляем ему область полосы
-      // перемотки и кнопок у нижнего края видео.
-      const { bottom, height } = target.getBoundingClientRect()
-      return clientY >= bottom - Math.min(56, height / 2)
+      return (target as FullscreenVideo).webkitDisplayingFullscreen
     }
 
-    if (!(target instanceof HTMLElement)) return false
+    if (!(target instanceof HTMLElement) || target.matches('.clip-play')) return false
     return (target.matches('.sp-caption') && target.scrollHeight > target.clientHeight)
-      || (event.type === 'touchstart' && target.matches('button, a[href], input, select, textarea, [contenteditable]'))
+      || target.matches('.seek, input')
+      || (event.type === 'touchstart' && target.matches('button, a[href], select, textarea, [contenteditable]'))
   })
 }
 
@@ -68,7 +63,7 @@ export function createFeedGestures(move: (direction: Direction) => void, blocked
       wheelX = 0
       wheelY = 0
       wheelHandled = false
-      wheelIgnored = ignoresFeedGesture(event, event.clientY)
+      wheelIgnored = ignoresFeedGesture(event)
     }
     previousWheelTime = event.timeStamp
     if (wheelIgnored) return
@@ -95,7 +90,7 @@ export function createFeedGestures(move: (direction: Direction) => void, blocked
     cancelSwipe()
     if (event.touches.length !== 1 || blocked() || document.fullscreenElement) return
     const touch = event.touches[0]
-    if (!touch || ignoresFeedGesture(event, touch.clientY)) return
+    if (!touch || ignoresFeedGesture(event)) return
     swipe = { id: touch.identifier, x: touch.clientX, y: touch.clientY }
   }
 

@@ -14,7 +14,8 @@ function applyPlayerLayout(root: HTMLElement, layout: Layout) {
     'text-w': layout.captionWidth,
     'text-max-h': layout.captionMaxHeight,
     'actions-x': layout.actionsX,
-    size: layout.size,
+    inset: layout.pad,
+    'seek-height': layout.seekHeight,
     'action-gap': layout.actionGap,
     'row-top': layout.rowTop,
     'text-bottom': layout.captionBottom,
@@ -62,6 +63,8 @@ export function createPlayerLayout(
     // Ширина подписи определяет её переносы и нужное место под кадром.
     const candidate = calculatePlayerLayout(input)
     if (!candidate) return
+    // Стрелки находятся вне .sp. Общий диаметр нужен до измерения ряда.
+    feed?.style.setProperty('--sp-size', candidate.size + 'px')
     applyPlayerLayout(root, candidate)
     const result = calculatePlayerLayout({
       ...input,
@@ -90,6 +93,7 @@ export function createPlayerLayout(
     update,
     destroy() {
       observer.disconnect()
+      feed?.style.removeProperty('--sp-size')
       feed?.style.removeProperty('--sp-actions-right')
       feed?.style.removeProperty('--sp-nav-center')
     },

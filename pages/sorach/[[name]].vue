@@ -249,7 +249,6 @@ onBeforeMount(() => {
 onMounted(() => {
   liked.value = readVideoFiles('liked')
   window.addEventListener('storage', syncStorage)
-  // Нативные контролы плеера могут обработать стрелки до всплытия события.
   window.addEventListener('keydown', gestures.keydown, true)
   if (!initialSlug) void openFeed()
 })
@@ -307,17 +306,13 @@ onBeforeUnmount(() => {
     top: 50%;
     translate: 0 -50%;
     display: grid;
-    gap: 10px;
+    gap: 12px;
     transition: opacity 160ms;
-  }
-
-  .feed-nav button {
-    width: 46px;
-    aspect-ratio: 1;
   }
 
   .sp-nav-overlay:not([hidden]) ~ .feed-nav {
     right: var(--sp-actions-right, 0px);
+    top: var(--sp-nav-center, 50%);
   }
 
   .sp-auto-hide[data-idle].sp-nav-overlay ~ .feed-nav:not(:hover, :focus-within) {
@@ -335,21 +330,9 @@ onBeforeUnmount(() => {
     height: 24px;
   }
 
-  /* Оставляем место для столбца действий и штатной полосы перемотки. */
-  @container (width < 1140px) and (height > 550px) {
-    .sp[data-actions='overlay']:not([hidden]) ~ .feed-nav {
-      top: var(--sp-nav-center, 30%);
-    }
-  }
-
-  @container (height <= 580px) {
+  @container (height <= 550px) {
     .feed-nav {
-      top: var(--sp-nav-center, 30%);
       gap: 6px;
-    }
-
-    .feed-nav button {
-      width: 38px;
     }
   }
 

@@ -49,7 +49,7 @@ onBeforeUnmount(() => controller?.destroy())
   height: 100%;
   min-width: 0;
   min-height: 0;
-  overflow: clip;
+  overflow-x: clip;
   container-type: size;
 }
 
@@ -63,27 +63,15 @@ onBeforeUnmount(() => controller?.destroy())
 }
 
 .sp-media {
-  overflow: clip;
-  border-radius: 12px;
+  --sp-radius: 0.75rem;
   left: var(--sp-video-x, 0);
   top: var(--sp-video-y, 0);
   width: var(--sp-video-w, 100%);
   height: var(--sp-video-h, 100%);
 }
 
-.sp-media > :slotted(video) {
-  display: block;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
 .sp-phone .sp-media {
-  border-radius: 0;
-}
-
-.sp-phone .sp-media > :slotted(video:not(:fullscreen)) {
-  object-fit: cover;
+  --sp-radius: 0rem;
 }
 
 .sp-caption,
@@ -94,8 +82,8 @@ onBeforeUnmount(() => controller?.destroy())
 }
 
 .sp-caption {
-  bottom: var(--sp-text-bottom, 56px);
-  left: var(--sp-text-x, 12px);
+  bottom: var(--sp-text-bottom, 48px);
+  left: var(--sp-text-x, 16px);
   width: var(--sp-text-w, calc(100% - 142px));
   max-height: var(--sp-text-max-h, 50%);
   overflow-wrap: anywhere;
@@ -113,7 +101,7 @@ onBeforeUnmount(() => controller?.destroy())
 }
 
 .sp-actions {
-  bottom: var(--sp-actions-bottom, 56px);
+  bottom: var(--sp-actions-bottom, 48px);
   left: var(--sp-actions-x);
   right: auto;
   display: flex;
@@ -124,13 +112,7 @@ onBeforeUnmount(() => controller?.destroy())
 
 .sp:not([data-actions]) .sp-actions {
   left: auto;
-  right: 12px;
-}
-
-.sp-actions > :slotted(button) {
-  box-sizing: border-box;
-  width: var(--sp-size, 38px);
-  height: var(--sp-size, 38px);
+  right: 16px;
 }
 
 .sp-horizontal .sp-actions {
