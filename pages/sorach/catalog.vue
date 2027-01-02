@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import Icon from '../../components/sorach/Icon.vue'
+import { useSorachAccess } from '../../components/sorach/access'
 import { isPlainLinkClick, useSorachCatalogTransfer } from '../../components/sorach/catalog-navigation'
 import { readVideoFiles } from '../../shared/sorach/browser-state'
 import {
@@ -18,6 +19,7 @@ useHead({ title: 'Каталог Сорача' })
 
 const route = useRoute()
 const router = useRouter()
+const accepted = useSorachAccess()
 const transfer = useSorachCatalogTransfer()
 let returning = transfer.value?.kind === 'return' && transfer.value.origin.location === route.fullPath
   ? transfer.value
@@ -135,11 +137,11 @@ watch(() => route.fullPath, () => {
   window.scrollTo({ top: 0, behavior: 'instant' })
 })
 
-onMounted(() => {
+function startCatalog() {
   syncStorage()
   window.addEventListener('storage', syncStorage)
   void loadCatalog()
-})
+}
 
 onBeforeUnmount(() => {
   request?.abort()
@@ -148,7 +150,7 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <section ref="catalog" class="sorach-catalog" aria-label="Каталог Сорача">
+  <section v-if="accepted" ref="catalog" class="sorach-catalog" aria-label="Каталог Сорача" @vue:mounted="startCatalog">
     <div v-if="status === 'ready'">
       <div class="catalog-filters">
         <div v-if="filterTags.length" class="tag-filters" role="group" aria-label="Фильтр по тегам">

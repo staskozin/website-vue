@@ -1,18 +1,27 @@
 <script setup lang="ts">
 import '~/assets/globals.css'
 import AnalyticsConsent from '../components/AnalyticsConsent.vue'
+import { useSorachAccess } from '../components/sorach/access'
+import SorachDisclaimer from '../components/sorach/Disclaimer.vue'
 import SorachDialogWindow from '../components/sorach/Dialog.vue'
 import SorachHeader from '../components/sorach/Header.vue'
 import { readBrowserValue, writeBrowserValue, type SorachDialog } from '../shared/sorach/browser-state'
 
 type Theme = 'system' | 'light' | 'dark'
-const theme = ref<Theme>('system')
+const accepted = useSorachAccess()
+const savedTheme = ref<Theme>('system')
+const theme = computed(() => accepted.value ? savedTheme.value : 'system')
 const systemDark = ref(false)
 const dark = computed(() => theme.value === 'dark' || (theme.value === 'system' && systemDark.value))
 const animateTheme = ref(false)
 const pointerFocus = ref(false)
 const dialog = useState<SorachDialog | null>('sorach:dialog', () => null)
 let colorScheme: MediaQueryList | undefined
+
+function acceptDisclaimer() {
+  accepted.value = true
+  writeBrowserValue('accepted', true)
+}
 
 function onKeydown(event: KeyboardEvent) {
   if (['Tab', 'Enter', ' ', 'Escape'].includes(event.key) || event.key.startsWith('Arrow')) {
@@ -27,7 +36,7 @@ function syncSystemTheme() {
 
 function changeTheme(value: Theme) {
   const wasDark = dark.value
-  theme.value = value
+  savedTheme.value = value
   animateTheme.value = wasDark !== dark.value
   writeBrowserValue('theme', value)
 }
@@ -37,7 +46,11 @@ useServerHead({
   script: [{
     innerHTML: `(() => {
       let mode
-      try { mode = JSON.parse(localStorage.getItem('sorach:theme')) } catch {}
+      try {
+        if (JSON.parse(localStorage.getItem('sorach:accepted')) === true) {
+          mode = JSON.parse(localStorage.getItem('sorach:theme'))
+        }
+      } catch {}
       if (mode !== 'light' && mode !== 'dark') mode = 'system'
       const root = document.documentElement
       root.dataset.sorachTheme = mode
@@ -47,9 +60,10 @@ useServerHead({
 })
 
 onMounted(() => {
+  accepted.value ??= readBrowserValue('accepted') === true
   window.addEventListener('keydown', onKeydown, true)
   const saved = readBrowserValue('theme')
-  if (saved === 'light' || saved === 'dark') theme.value = saved
+  if (saved === 'light' || saved === 'dark') savedTheme.value = saved
   colorScheme = window.matchMedia('(prefers-color-scheme: dark)')
   syncSystemTheme()
   colorScheme.addEventListener('change', syncSystemTheme)
@@ -74,12 +88,16 @@ useHead({
 <template>
   <div class="sorach-shell" :class="{ 'sorach-animate-theme': animateTheme, 'sorach-pointer': pointerFocus }"
     @pointerdown.capture="pointerFocus = true" @transitionend.self="animateTheme = false">
-    <SorachHeader :theme="theme" @theme="changeTheme" @about="dialog = { kind: 'about' }" />
+    <SorachHeader v-if="accepted" :theme="theme" @theme="changeTheme" @about="dialog = { kind: 'about' }" />
     <main class="sorach-main">
+      <SorachDisclaimer v-if="accepted === false" @accept="acceptDisclaimer" />
+      <!-- Страница задаёт метаданные прямой ссылки ещё на сервере. -->
       <slot />
     </main>
-    <AnalyticsConsent />
-    <SorachDialogWindow :content="dialog" @close="dialog = null" />
+    <template v-if="accepted">
+      <AnalyticsConsent />
+      <SorachDialogWindow :content="dialog" @close="dialog = null" />
+    </template>
   </div>
 </template>
 
@@ -278,6 +296,7 @@ html:has(.sorach-shell) {
 }
 
 .sorach-main {
+  grid-row: 2;
   min-width: 0;
   min-height: 0;
   margin-inline: var(--sorach-left) var(--sorach-right);

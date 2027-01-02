@@ -2,6 +2,7 @@
 import Player from '../../components/sorach/Player.vue'
 import ClipCover from '../../components/sorach/ClipCover.vue'
 import Icon from '../../components/sorach/Icon.vue'
+import { useSorachAccess } from '../../components/sorach/access'
 import { useSorachCatalogTransfer } from '../../components/sorach/catalog-navigation'
 import { createFeedGestures } from '../../components/sorach/feed-gestures'
 import { createFeedMotion } from '../../components/sorach/feed-motion'
@@ -34,6 +35,7 @@ type View = 'loading' | 'finished' | 'video' | 'video-error' | 'list-error' | 'e
 
 const route = useRoute()
 const router = useRouter()
+const accepted = useSorachAccess()
 const transfer = useSorachCatalogTransfer()
 const opening = transfer.value?.kind === 'open' && route.path === videoPath(transfer.value.video.file)
   ? transfer.value
@@ -164,7 +166,10 @@ const gestures = createFeedGestures(
 )
 
 useHead({
-  title: () => view.value === 'unavailable' ? unavailableTitle : current.value?.title || siteTitle,
+  title: () => {
+    if (!accepted.value) return siteTitle
+    return view.value === 'unavailable' ? unavailableTitle : current.value?.title || siteTitle
+  },
 })
 
 let active = true
@@ -289,17 +294,16 @@ watch(dialog, (opened) => {
   }
 }, { flush: 'sync' })
 
-onBeforeMount(() => {
+function startFeed() {
   watched.value = readVideoFiles('watched')
-})
-onMounted(() => {
   if (track.value && overlay.value) motion = createFeedMotion(track.value, overlay.value)
   nextDraw.value = Math.random()
   liked.value = readVideoFiles('liked')
   window.addEventListener('storage', syncStorage)
   window.addEventListener('keydown', gestures.keydown, true)
   if (!initialSlug) void openFeed()
-})
+}
+
 onBeforeUnmount(() => {
   active = false
   motion?.reset()
@@ -309,7 +313,8 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div class="sorach-feed" @wheel="gestures.wheel" @touchstart.passive="gestures.startSwipe"
+  <div v-if="accepted" class="sorach-feed" @vue:mounted="startFeed"
+    @wheel="gestures.wheel" @touchstart.passive="gestures.startSwipe"
     @touchmove="gestures.moveSwipe"
     @touchend="gestures.endSwipe" @touchcancel="gestures.cancelSwipe">
     <div ref="track" class="feed-track">
