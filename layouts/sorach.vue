@@ -303,7 +303,7 @@ html:has(.sorach-shell) {
 }
 
 .sp[data-actions='overlay'] .clip-button,
-.sp-nav-overlay ~ .feed-nav .sorach-round {
+.sp-nav-overlay:not([hidden]) ~ .feed-nav .sorach-round {
   --round-base: #2d2d30db;
   --round-icon: white;
   --sorach-round-glow: #ffffff0e;

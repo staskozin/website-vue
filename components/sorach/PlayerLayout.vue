@@ -2,6 +2,7 @@
 import { createPlayerLayout } from './player-dom'
 
 const props = defineProps<{
+  presentation: number
   videoWidth: number
   videoHeight: number
   actionCount: number
@@ -19,15 +20,19 @@ onMounted(() => {
 })
 
 watch(
-  () => [props.videoWidth, props.videoHeight, props.actionCount],
-  () => controller?.update(),
+  () => [props.presentation, props.videoWidth, props.videoHeight, props.actionCount],
+  ([id], [previousId]) => {
+    if (id !== previousId && caption.value) caption.value.scrollTop = 0
+    controller?.update()
+  },
   { flush: 'post' },
 )
 onBeforeUnmount(() => controller?.destroy())
 </script>
 
 <template>
-  <div ref="root" class="sp" :class="{ 'sp-idle': idle }">
+  <!-- Классами раскладки управляет player-dom. Смена idle не должна их сбрасывать. -->
+  <div ref="root" class="sp" :data-idle="idle || undefined">
     <div class="sp-frame">
       <div class="sp-media"><slot /></div>
       <div ref="caption" class="sp-caption"><slot name="caption" /></div>
@@ -133,8 +138,8 @@ onBeforeUnmount(() => controller?.destroy())
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .sp-auto-hide.sp-idle[data-caption='overlay'] .sp-caption:not(:focus-within),
-  .sp-auto-hide.sp-idle[data-actions='overlay'] .sp-actions:not(:focus-within) {
+  .sp-auto-hide[data-idle][data-caption='overlay'] .sp-caption:not(:focus-within),
+  .sp-auto-hide[data-idle][data-actions='overlay'] .sp-actions:not(:focus-within) {
     opacity: 0;
     pointer-events: none;
   }

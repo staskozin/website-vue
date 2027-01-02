@@ -118,7 +118,6 @@ const current = computed(() => {
 })
 const view = ref<View>(opening ? 'video' : result && result.status !== 'feed' ? result.status : 'loading')
 const presentation = ref(0)
-const player = useTemplateRef('player')
 const watched = ref<string[]>([])
 const liked = ref<string[]>([])
 const isLiked = computed(() => current.value ? liked.value.includes(current.value.file) : false)
@@ -162,7 +161,6 @@ const messages: Partial<Record<View, string>> = {
 }
 
 function showFeedPosition(next: SorachFeed) {
-  player.value?.stop()
   presentation.value++
   feed.value = next
   view.value = current.value ? 'video' : 'finished'
@@ -265,10 +263,10 @@ onBeforeUnmount(() => {
 <template>
   <div class="sorach-feed" @wheel="gestures.wheel" @touchstart.passive="gestures.startSwipe"
     @touchend="gestures.endSwipe" @touchcancel="gestures.cancelSwipe">
-    <Player v-if="view === 'video' && current" :key="presentation" ref="player"
-      :clip="current" :liked="isLiked" :presentation="presentation"
+    <Player v-if="feed.files.length" :clip="view === 'video' ? current : undefined"
+      :liked="isLiked" :presentation="presentation"
       @played="markWatched" @failed="failVideo" @like="toggleLike" />
-    <div v-else class="sorach-message" aria-live="polite">
+    <div v-if="view !== 'video'" class="sorach-message" aria-live="polite">
       <h1>{{ messages[view] }}</h1>
       <button v-if="view === 'finished'" type="button" @click="restart">Начать заново</button>
       <a v-else-if="view === 'unavailable'" href="/sorach">Открыть ленту</a>
@@ -318,11 +316,11 @@ onBeforeUnmount(() => {
     aspect-ratio: 1;
   }
 
-  .sp-nav-overlay ~ .feed-nav {
+  .sp-nav-overlay:not([hidden]) ~ .feed-nav {
     right: var(--sp-actions-right, 0px);
   }
 
-  .sp-auto-hide.sp-idle.sp-nav-overlay ~ .feed-nav:not(:hover, :focus-within) {
+  .sp-auto-hide[data-idle].sp-nav-overlay ~ .feed-nav:not(:hover, :focus-within) {
     opacity: 0;
     pointer-events: none;
   }
@@ -339,7 +337,7 @@ onBeforeUnmount(() => {
 
   /* Оставляем место для столбца действий и штатной полосы перемотки. */
   @container (width < 1140px) and (height > 550px) {
-    .sp[data-actions='overlay'] ~ .feed-nav {
+    .sp[data-actions='overlay']:not([hidden]) ~ .feed-nav {
       top: var(--sp-nav-center, 30%);
     }
   }

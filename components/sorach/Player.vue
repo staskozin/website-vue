@@ -5,7 +5,7 @@ import { mediaUrl, videoPath, type SorachVideo } from '../../shared/sorach/colle
 import { catalogLocation } from '../../shared/sorach/catalog'
 import { readBrowserValue, writeBrowserValue, type SorachDialog } from '../../shared/sorach/browser-state'
 
-const props = defineProps<{ clip: SorachVideo; liked: boolean; presentation: number }>()
+const props = defineProps<{ clip: SorachVideo | undefined; liked: boolean; presentation: number }>()
 const emit = defineEmits<{ played: [id: number]; failed: [id: number]; like: [id: number] }>()
 
 const video = useTemplateRef('video')
@@ -16,7 +16,8 @@ const copyMessage = ref('')
 const origin = ref(useRequestURL().origin)
 const coarsePointer = ref(false)
 const dialog = useState<SorachDialog | null>('sorach:dialog', () => null)
-const shareUrl = computed(() => new URL(videoPath(props.clip.file), origin.value).href)
+const src = computed(() => props.clip && mediaUrl(props.clip.file))
+const shareUrl = computed(() => props.clip && new URL(videoPath(props.clip.file), origin.value).href)
 const useNativeShare = computed(() => {
   if (!coarsePointer.value || typeof navigator.share !== 'function') return false
   try {
@@ -75,7 +76,8 @@ function readDimensions() {
 
 function playing() {
   const element = video.value
-  if (!active || !element || element.paused) return
+  if (!active || !props.clip || !element || element.paused) return
+  if (element.readyState < HTMLMediaElement.HAVE_FUTURE_DATA) return
   if (dialog.value) {
     element.pause()
     return
@@ -88,11 +90,11 @@ function playing() {
 }
 
 function blockPlayback() {
-  if (!active || dialog.value) video.value?.pause()
+  if (!active || !props.clip || dialog.value) video.value?.pause()
 }
 
 function failed() {
-  if (active) emit('failed', props.presentation)
+  if (active && props.clip) emit('failed', props.presentation)
 }
 
 function errorName(error: unknown) {
@@ -138,6 +140,8 @@ function syncPointer() {
 
 async function share() {
   const url = shareUrl.value
+  const presentation = props.presentation
+  if (!url) return
   if (useNativeShare.value) {
     try {
       await navigator.share({ url })
@@ -147,7 +151,7 @@ async function share() {
     }
   }
 
-  if (!active) return
+  if (!active || presentation !== props.presentation) return
   let message: string
   try {
     await navigator.clipboard.writeText(url)
@@ -155,26 +159,21 @@ async function share() {
   } catch {
     message = 'Не удалось скопировать ссылку'
   }
-  if (!active) return
+  if (!active || presentation !== props.presentation) return
   copyMessage.value = message
   clearTimeout(copyTimer)
   copyTimer = setTimeout(() => { copyMessage.value = '' }, 1800)
 }
 
 function describe() {
-  if (active && props.clip.description) {
+  if (active && props.clip?.description) {
     dialog.value = { kind: 'description', title: props.clip.title, text: props.clip.description }
   }
 }
 
-onMounted(() => {
-  origin.value = window.location.origin
-  pointer = window.matchMedia('(pointer: coarse) and (hover: none)')
-  syncPointer()
-  pointer.addEventListener('change', syncPointer)
-
+function startClip() {
   const element = video.value
-  if (!element) return
+  if (!element || !props.clip) return
   readDimensions()
   restoreSound(element)
   if (element.error) {
@@ -185,32 +184,62 @@ onMounted(() => {
   } else {
     element.pause()
   }
+}
+
+onMounted(() => {
+  origin.value = window.location.origin
+  pointer = window.matchMedia('(pointer: coarse) and (hover: none)')
+  syncPointer()
+  pointer.addEventListener('change', syncPointer)
+  startClip()
 })
 
-function stop() {
-  if (!active) return
+function stopClip() {
+  // При быстром свайпе volumechange мог ещё не прийти. Читаем звук до смены src.
   rememberSound()
-  active = false
   playbackRequest++
   clearTimeout(idleTimer)
   clearTimeout(copyTimer)
-  pointer?.removeEventListener('change', syncPointer)
   video.value?.pause()
 }
 
-defineExpose({ stop })
-onBeforeUnmount(stop)
+const clipSources = [src, () => props.presentation] as const
+watch(clipSources, () => {
+  stopClip()
+  hasPlayed = false
+  resumeAfterDialog = false
+  idle.value = false
+  copyMessage.value = ''
+  videoWidth.value = 0
+  videoHeight.value = 0
+})
+
+// Меняем файл в том же <video>, чтобы Safari мог сохранить разрешение на звук.
+// Запускаем ролик после того, как Vue обновил src.
+watch(clipSources, ([url], [previousUrl]) => {
+  // Удаление src само по себе не останавливает ролик. Повтор того же
+  // файла на другой позиции тоже требует явного сброса воспроизведения.
+  if (!url || url === previousUrl) video.value?.load()
+  startClip()
+}, { flush: 'post' })
+
+onBeforeUnmount(() => {
+  stopClip()
+  active = false
+  pointer?.removeEventListener('change', syncPointer)
+})
 </script>
 
 <template>
-  <PlayerLayout :video-width="videoWidth" :video-height="videoHeight" :idle="idle"
-    :action-count="clip.description ? 3 : 2" @pointermove="awake">
-    <video ref="video" :src="mediaUrl(clip.file)" controls loop playsinline preload="metadata"
-      :aria-label="clip.title || 'Ролик Сорача'" @loadedmetadata="readDimensions" @resize="readDimensions"
+  <PlayerLayout :hidden="!clip" :presentation="presentation"
+    :video-width="videoWidth" :video-height="videoHeight" :idle="idle"
+    :action-count="clip?.description ? 3 : 2" @pointermove="awake">
+    <video ref="video" :src="src" controls loop playsinline preload="metadata"
+      :aria-label="clip?.title || 'Ролик Сорача'" @loadedmetadata="readDimensions" @resize="readDimensions"
       @playing="playing" @pause="awake" @play="blockPlayback" @volumechange="rememberSound"
-      @error="failed" />
+      @error="video?.error && failed()" />
 
-    <template #caption>
+    <template v-if="clip" #caption>
       <h1 v-if="clip.title" class="clip-title">{{ clip.title }}</h1>
       <ul v-if="clip.tags.length" class="clip-tags" aria-label="Теги">
         <li v-for="(tag, index) in clip.tags" :key="index">
@@ -219,7 +248,7 @@ onBeforeUnmount(stop)
       </ul>
     </template>
 
-    <template #actions>
+    <template v-if="clip" #actions>
       <button type="button" class="sorach-round clip-button clip-heart" :aria-pressed="liked"
         aria-label="Избранное" :title="liked ? 'Убрать из избранного' : 'В избранное'"
         @click="emit('like', presentation)">
