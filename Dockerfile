@@ -7,7 +7,7 @@ RUN npm ci
 
 COPY . .
 # npm ci ran nuxt prepare before the pages and nuxt.config.ts were available.
-RUN npm run postinstall && npm run build
+RUN npm run postinstall && npm test && npm run build
 
 
 FROM node:26-slim AS runtime

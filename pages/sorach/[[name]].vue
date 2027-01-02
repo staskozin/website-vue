@@ -3,13 +3,14 @@ import Player from '../../components/sorach/Player.vue'
 import ClipCover from '../../components/sorach/ClipCover.vue'
 import Icon from '../../components/sorach/Icon.vue'
 import { useSorachAccess } from '../../components/sorach/access'
-import { useSorachCatalogTransfer } from '../../components/sorach/catalog-navigation'
+import { useCatalogNavigation } from '../../components/sorach/catalog-navigation'
 import { createFeedGestures } from '../../components/sorach/feed-gestures'
+import type { NavigationLayout } from '../../components/sorach/player-dom'
 import { createFeedMotion } from '../../components/sorach/feed-motion'
 import {
   addWatched,
   coverPath,
-  findVideo,
+  resolveDirectVideo,
   getRandomVideo,
   isReservedSlug,
   mediaUrl,
@@ -36,10 +37,9 @@ type View = 'loading' | 'finished' | 'video' | 'video-error' | 'list-error' | 'e
 const route = useRoute()
 const router = useRouter()
 const accepted = useSorachAccess()
-const transfer = useSorachCatalogTransfer()
-const opening = transfer.value?.kind === 'open' && route.path === videoPath(transfer.value.video.file)
-  ? transfer.value
-  : null
+const { consumeSelection } = useCatalogNavigation()
+const feed = shallowRef<SorachFeed>(createFeed())
+const opening = consumeSelection(() => feed.value)
 const requested = import.meta.server
   ? useRequestEvent()?.context.sorachVideo as DirectVideoRequest | undefined
   : undefined
@@ -54,24 +54,12 @@ const requestOrigin = useRequestURL().origin
 const siteOrigin = sorachSiteOrigin || (import.meta.dev ? requestOrigin : 'https://staskozin.ru')
 
 async function loadCollection() {
-  return readCollection(await $fetch(SORACH_COLLECTION_URL, { cache: 'no-store', retry: 0 }))
+  return $fetch(SORACH_COLLECTION_URL, { cache: 'no-store', retry: 0 })
 }
 
 async function loadDirectVideo(slug: string): Promise<DirectVideoResult> {
   try {
-    const videos = await loadCollection()
-    if (!videos.length) return { status: 'empty', videos: [] }
-    const video = findVideo(videos, slug)
-    if (!video) return { status: 'unavailable', videos }
-
-    let jpeg = false
-    try {
-      const response = await fetch(mediaUrl(coverPath(video.file, 'jpg')), { method: 'HEAD' })
-      jpeg = response.ok && (response.headers.get('content-type') ?? '').startsWith('image/jpeg')
-    } catch {
-      // Недоступная обложка не мешает открыть ролик.
-    }
-    return { status: 'video', videos, video, jpeg }
+    return resolveDirectVideo(await loadCollection(), slug)
   } catch {
     return { status: 'list-error' }
   }
@@ -113,9 +101,9 @@ useSeoMeta({
 
 const videos = shallowRef(opening?.collection ?? (result && 'videos' in result ? result.videos : []))
 const videosByFile = computed(() => new Map(videos.value.map(video => [video.file, video])))
-const feed = shallowRef<SorachFeed>(opening
+feed.value = opening
   ? { files: opening.origin.files, position: opening.position }
-  : createFeed(initialVideo?.file))
+  : createFeed(initialVideo?.file)
 const current = computed(() => {
   const { files, position } = feed.value
   return position === null ? undefined : videosByFile.value.get(files[position]!)
@@ -126,27 +114,36 @@ const watched = ref<string[]>([])
 const liked = ref<string[]>([])
 const isLiked = computed(() => current.value ? liked.value.includes(current.value.file) : false)
 const dialog = useState<SorachDialog | null>('sorach:dialog', () => null)
+const navigation = shallowRef<NavigationLayout>()
+const idle = ref(false)
+const navOverlay = computed(() => view.value === 'video' && navigation.value?.center != null)
+const navStyle = computed(() => {
+  const nav = navigation.value
+  if (!nav) return
+  return {
+    '--sp-size': nav.size + 'px',
+    '--sp-actions-right': nav.right + 'px',
+    '--sp-nav-center': nav.center === null ? undefined : nav.center + 'px',
+  }
+})
 const track = useTemplateRef('track')
 const overlay = useTemplateRef('overlay')
 let motion: ReturnType<typeof createFeedMotion> | undefined
 
-// До подтверждения свайпа соседние позиции не попадают в историю. Сохраняем
-// случайное число, чтобы первый playing не заменил уже показанную обложку.
-const nextDraw = ref<number>()
 const previous = computed(() => moveFeed(feed.value, -1, chooseNext))
-const following = computed(() => {
-  const draw = nextDraw.value
-  if (draw === undefined) return feed.value
-  return moveFeed(feed.value, 1, exclude => chooseNext(exclude, () => draw))
-})
+const following = computed(() => moveFeed(feed.value, 1, chooseNext))
+// С момента появления обложки под пальцем выбор зафиксирован, даже если
+// playing или другая вкладка изменят историю до отпускания пальца.
+const pendingSlide = shallowRef<SorachFeed>()
 
 function neighbor(direction: -1 | 1) {
-  return direction === 1 ? following.value : previous.value
+  return direction === 1 ? pendingSlide.value ?? following.value : previous.value
 }
 
+const canBrowse = computed(() => view.value === 'video' || view.value === 'video-error' || view.value === 'finished')
 const directions = [-1, 1] as const
 const previews = computed(() => {
-  if (nextDraw.value === undefined) return []
+  if (!canBrowse.value) return []
   return directions.flatMap(direction => {
     const next = neighbor(direction)
     if (next === feed.value) return []
@@ -157,9 +154,13 @@ const previews = computed(() => {
 
 const gestures = createFeedGestures(
   slide,
-  () => !!dialog.value || (view.value !== 'video' && view.value !== 'finished' && view.value !== 'video-error'),
+  () => !!dialog.value || !canBrowse.value,
   distance => {
-    if (!distance) return motion?.settle()
+    if (!distance) {
+      pendingSlide.value = undefined
+      return motion?.settle()
+    }
+    if (distance < 0) pendingSlide.value ??= following.value
     const available = neighbor(distance < 0 ? 1 : -1) !== feed.value
     motion?.drag(available ? distance : 0)
   },
@@ -174,25 +175,6 @@ useHead({
 
 let active = true
 
-if (opening) {
-  const { origin } = opening
-  const feedHistoryPosition = router.options.history.state.position
-  transfer.value = { kind: 'viewing', origin }
-
-  const unregister = router.afterEach((to, _from, failure) => {
-    const position = router.options.history.state.position
-    if (failure || position === feedHistoryPosition) return
-    if (transfer.value?.kind !== 'viewing' || transfer.value.origin !== origin) return
-
-    // Переход по тегу создаёт новую запись, даже если адрес совпал с исходным каталогом.
-    const backToOrigin = to.fullPath === origin.location && position === origin.historyPosition
-    transfer.value = backToOrigin
-      ? { kind: 'return', origin, file: current.value?.file, position: feed.value.position }
-      : null
-  })
-  onBeforeUnmount(unregister)
-}
-
 const messages: Partial<Record<View, string>> = {
   loading: 'Загружаю ролик…',
   finished: 'Видосы кончились',
@@ -204,18 +186,18 @@ const messages: Partial<Record<View, string>> = {
 
 function showFeedPosition(next: SorachFeed) {
   presentation.value++
-  nextDraw.value = Math.random()
   feed.value = next
   view.value = current.value ? 'video' : 'finished'
   void router.replace({ path: current.value ? videoPath(current.value.file) : SORACH_PATH })
 }
 
-function chooseNext(exclude?: string, random = Math.random) {
-  return getRandomVideo(videos.value, watched.value, exclude, random)?.file
+function chooseNext(exclude?: string) {
+  return getRandomVideo(videos.value, watched.value, exclude)?.file
 }
 
 function slide(direction: -1 | 1) {
   const next = neighbor(direction)
+  pendingSlide.value = undefined
   if (next === feed.value) return motion?.settle()
   motion?.settle(direction)
   showFeedPosition(next)
@@ -224,7 +206,7 @@ function slide(direction: -1 | 1) {
 async function openFeed() {
   view.value = 'loading'
   try {
-    const collection = await loadCollection()
+    const collection = readCollection(await loadCollection())
     if (!active) return
     videos.value = collection
     if (collection.length) showFeedPosition(appendFeedVideo(createFeed(), chooseNext()))
@@ -297,7 +279,6 @@ watch(dialog, (opened) => {
 function startFeed() {
   watched.value = readVideoFiles('watched')
   if (track.value && overlay.value) motion = createFeedMotion(track.value, overlay.value)
-  nextDraw.value = Math.random()
   liked.value = readVideoFiles('liked')
   window.addEventListener('storage', syncStorage)
   window.addEventListener('keydown', gestures.keydown, true)
@@ -313,13 +294,14 @@ onBeforeUnmount(() => {
 </script>
 
 <template>
-  <div v-if="accepted" class="sorach-feed" @vue:mounted="startFeed"
+  <div v-if="accepted" class="sorach-feed" data-feed @vue:mounted="startFeed"
     @wheel="gestures.wheel" @touchstart.passive="gestures.startSwipe"
     @touchmove="gestures.moveSwipe"
     @touchend="gestures.endSwipe" @touchcancel="gestures.cancelSwipe">
     <div ref="track" class="feed-track">
       <Player v-if="feed.files.length" :clip="view === 'video' ? current : undefined"
         :liked="isLiked" :presentation="presentation"
+        @navigation="navigation = $event" @idle="idle = $event"
         @played="markWatched" @failed="failVideo" @like="toggleLike" />
       <div v-if="view !== 'video'" class="sorach-message" aria-live="polite">
         <h1>{{ messages[view] }}</h1>
@@ -334,8 +316,9 @@ onBeforeUnmount(() => {
       </div>
     </div>
     <div ref="overlay" class="feed-overlay" inert aria-hidden="true" />
-    <nav v-if="view === 'video' || view === 'video-error' || (view === 'finished' && feed.files.length)"
-      class="feed-nav" aria-label="Переключить ролик">
+    <nav v-if="canBrowse && feed.files.length"
+      class="feed-nav" :style="navStyle" :data-overlay="navOverlay || undefined"
+      :data-idle="navOverlay && navigation?.autoHide && idle || undefined" aria-label="Переключить ролик">
       <button type="button" class="sorach-round" aria-label="Предыдущий ролик"
         aria-keyshortcuts="ArrowUp" title="Предыдущий ролик (↑)"
         :disabled="feed.position === 0" @click="slide(-1)">
@@ -416,12 +399,12 @@ onBeforeUnmount(() => {
     transition: opacity 160ms;
   }
 
-  .feed-track:has(> .sp-nav-overlay:not([hidden])) ~ .feed-nav {
+  .feed-nav[data-overlay] {
     right: var(--sp-actions-right, 0px);
     top: var(--sp-nav-center, 50%);
   }
 
-  .feed-track:has(> .sp-auto-hide[data-idle].sp-nav-overlay) ~ .feed-nav:not(:hover, :focus-within) {
+  .feed-nav[data-idle]:not(:hover, :focus-within) {
     opacity: 0;
     pointer-events: none;
   }

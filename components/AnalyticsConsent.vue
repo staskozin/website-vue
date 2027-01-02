@@ -38,131 +38,12 @@
 </template>
 
 <script setup lang="ts">
-import {
-  ANALYTICS_CONSENT_VERSION,
-  ANALYTICS_COOKIE_MAX_AGE,
-  ANALYTICS_COOKIE_NAME,
-  YANDEX_METRIKA_ID,
-} from '../shared/analytics'
-
-type ConsentResponse = {
-  eventId: string
-  acceptedAt: string
-  consentVersion: string
-}
-
-type YmFunction = ((...args: unknown[]) => void) & {
-  a?: unknown[][]
-  l?: number
-}
-
-declare global {
-  interface Window {
-    ym?: YmFunction
-  }
-}
-
-const declinedValue = `declined:${ANALYTICS_CONSENT_VERSION}`
 const route = useRoute()
-const consentCookie = useCookie<string | null>(ANALYTICS_COOKIE_NAME, {
-  maxAge: ANALYTICS_COOKIE_MAX_AGE,
-  path: '/',
-  sameSite: 'lax',
-  secure: !import.meta.dev,
-})
+const { isVisible, isSubmitting, errorMessage, acceptAnalytics, declineAnalytics, showPage } =
+  useNuxtApp().$analyticsConsent
 
-const isVisible = ref(false)
-const isSubmitting = ref(false)
-const errorMessage = ref('')
-let isMetrikaEnabled = false
-
-function createYmQueue(): YmFunction {
-  const ym: YmFunction = (...args: unknown[]) => {
-    if (!ym.a) ym.a = []
-    ym.a.push(args)
-  }
-  ym.l = Date.now()
-  return ym
-}
-
-function sendHit() {
-  if (!isMetrikaEnabled || !window.ym) return
-
-  const pageUrl = new URL(route.path, window.location.origin).href
-  window.ym(YANDEX_METRIKA_ID, 'hit', pageUrl)
-}
-
-function enableMetrika() {
-  if (isMetrikaEnabled) return
-
-  if (!window.ym) window.ym = createYmQueue()
-
-  if (!document.querySelector('script[data-yandex-metrika]')) {
-    const script = document.createElement('script')
-    script.async = true
-    script.src = 'https://mc.yandex.ru/metrika/tag.js'
-    script.dataset.yandexMetrika = 'true'
-    document.head.append(script)
-  }
-
-  window.ym(YANDEX_METRIKA_ID, 'init', {
-    accurateTrackBounce: false,
-    clickmap: false,
-    defer: true,
-    ecommerce: false,
-    trackHash: false,
-    trackLinks: false,
-    webvisor: false,
-  })
-
-  isMetrikaEnabled = true
-  sendHit()
-}
-
-function declineAnalytics() {
-  consentCookie.value = declinedValue
-  isVisible.value = false
-}
-
-async function acceptAnalytics() {
-  if (isSubmitting.value) return
-
-  isSubmitting.value = true
-  errorMessage.value = ''
-
-  try {
-    const response = await $fetch<ConsentResponse>('/api/consent', {
-      method: 'POST',
-      body: { page: window.location.pathname },
-    })
-
-    consentCookie.value = response.consentVersion
-    isVisible.value = false
-    enableMetrika()
-  } catch {
-    errorMessage.value = 'Не удалось сохранить согласие. Попробуйте ещё раз.'
-  } finally {
-    isSubmitting.value = false
-  }
-}
-
-onMounted(() => {
-  if (consentCookie.value === ANALYTICS_CONSENT_VERSION) {
-    enableMetrika()
-  } else if (consentCookie.value !== declinedValue) {
-    isVisible.value = true
-  }
-})
-
-watch(
-  () => route.path,
-  async () => {
-    if (!isMetrikaEnabled) return
-
-    await nextTick()
-    sendHit()
-  },
-)
+onMounted(showPage)
+watch(() => route.path, showPage, { flush: 'post' })
 </script>
 
 <style scoped>
@@ -197,29 +78,30 @@ watch(
 }
 
 button {
-  --button-bg: #135d86;
-  --button-hover: #3377a2;
+  --button-bg: var(--consent-accept, #135d86);
+  --button-hover: var(--consent-accept-hover, #3377a2);
   flex: 1;
   min-width: 0;
   cursor: pointer;
   padding: 0.5em 0.4em 0.61em;
   border: 0;
-  border-radius: calc(1em / 3);
-  color: #ffffff;
+  border-radius: var(--consent-radius, calc(1em / 3));
+  color: var(--consent-on-accept, #ffffff);
   background-color: var(--button-bg);
   font: inherit;
+  font-weight: var(--consent-weight, inherit);
   line-height: 1.1;
   transition: background-color 0.22s ease-out;
 }
 
 .decline {
-  --button-bg: #e6e8ea;
-  --button-hover: #d5d9dc;
-  color: #333;
+  --button-bg: var(--consent-decline, #e6e8ea);
+  --button-hover: var(--consent-decline-hover, #d5d9dc);
+  color: var(--consent-on-decline, #333);
 }
 
 button:focus-visible {
-  outline: 2px solid #1f73e3;
+  outline: 2px solid var(--consent-focus, #1f73e3);
   outline-offset: 2px;
 }
 
@@ -230,7 +112,7 @@ button:disabled {
 
 .consent-banner .error {
   margin-top: 0.75em;
-  color: #a31919;
+  color: var(--consent-error, #a31919);
   font-size: 0.9em;
 }
 

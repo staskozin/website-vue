@@ -10,7 +10,7 @@ class FocusedElement {
 
   matches(selectors) {
     const options = selectors.split(', ')
-    return options.includes(this.selector) || (this.selector === '.clip-play' && options.includes('button'))
+    return options.includes(this.selector) || (this.selector === '[data-feed-play]' && options.includes('button'))
   }
 }
 
@@ -37,7 +37,7 @@ test('allows swipes on the play surface but keeps seeking and volume gestures in
   const offsets = []
   const gestures = createFeedGestures(direction => moves.push(direction), () => false, y => offsets.push(y))
   const finger = { identifier: 1, clientX: 100, clientY: 300 }
-  for (const selector of ['.seek', 'input', 'button', '.clip-play']) {
+  for (const selector of ['[data-feed-control]', 'input', 'button', '[data-feed-play]']) {
     gestures.startSwipe({
       type: 'touchstart',
       touches: [finger],
@@ -66,7 +66,7 @@ function swipeFixture(t) {
       type: 'touch' + type,
       touches: type === 'end' ? [] : [finger],
       changedTouches: [finger],
-      composedPath: () => [new FocusedElement('.clip-play')],
+      composedPath: () => [new FocusedElement('[data-feed-play]')],
       cancelable: true,
       preventDefault() { prevented = true },
     })
@@ -131,10 +131,10 @@ test('ignores a wheel gesture starting over the timeline, including its inertia'
       composedPath: () => [new FocusedElement(selector)],
     })
   }
-  wheel('.seek', 0)
-  wheel('.clip-play', 50)
+  wheel('[data-feed-control]', 0)
+  wheel('[data-feed-play]', 50)
   assert.deepEqual(moves, [])
-  wheel('.clip-play', 300)
+  wheel('[data-feed-play]', 300)
   assert.deepEqual(moves, [1])
 })
 
@@ -192,11 +192,11 @@ test('leaves arrow keys alone in fullscreen, a dialog and an expanded theme menu
   assert.equal(press(gestures, 'ArrowDown'), false)
   document.fullscreenElement = null
 
-  matches.set('.sorach-feed video', { webkitDisplayingFullscreen: true })
+  matches.set('[data-feed] video', { webkitDisplayingFullscreen: true })
   assert.equal(press(gestures, 'ArrowDown'), false)
   matches.clear()
 
-  matches.set('dialog[open], .theme-picker [aria-expanded="true"]', {})
+  matches.set('dialog[open], [data-feed-menu][aria-expanded="true"]', {})
   assert.equal(press(gestures, 'ArrowDown'), false)
   matches.clear()
 

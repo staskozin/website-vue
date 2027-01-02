@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { createPlayerLayout } from './player-dom'
+import { createPlayerLayout, type NavigationLayout } from './player-dom'
 
 const props = defineProps<{
   presentation: number
@@ -9,6 +9,7 @@ const props = defineProps<{
   idle: boolean
 }>()
 
+const emit = defineEmits<{ navigation: [layout: NavigationLayout] }>()
 const root = useTemplateRef('root')
 const caption = useTemplateRef('caption')
 const actions = useTemplateRef('actions')
@@ -16,7 +17,8 @@ let controller: ReturnType<typeof createPlayerLayout> | undefined
 
 onMounted(() => {
   if (!root.value || !caption.value || !actions.value) return
-  controller = createPlayerLayout(root.value, caption.value, actions.value, () => props)
+  controller = createPlayerLayout(root.value, caption.value, actions.value, () => props,
+    layout => emit('navigation', layout))
 })
 
 watch(
@@ -35,7 +37,7 @@ onBeforeUnmount(() => controller?.destroy())
   <div ref="root" class="sp" :data-idle="idle || undefined">
     <div class="sp-frame">
       <div class="sp-media"><slot /></div>
-      <div ref="caption" class="sp-caption"><slot name="caption" /></div>
+      <div ref="caption" class="sp-caption" data-feed-scroll><slot name="caption" /></div>
       <div ref="actions" class="sp-actions"><slot name="actions" /></div>
       <slot name="status" />
     </div>

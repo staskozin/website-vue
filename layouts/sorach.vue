@@ -247,6 +247,16 @@ html:has(.sorach-shell) {
 }
 
 .sorach-shell > .consent-banner {
+  --consent-accept: var(--sorach-fill);
+  --consent-accept-hover: color-mix(in srgb, var(--sorach-fill), black 10%);
+  --consent-on-accept: var(--sorach-on-fill);
+  --consent-decline: var(--sorach-surface);
+  --consent-decline-hover: var(--sorach-border);
+  --consent-on-decline: var(--sorach-ink);
+  --consent-focus: var(--sorach-ink);
+  --consent-error: var(--sorach-error);
+  --consent-weight: 600;
+  --consent-radius: 0.45em;
   font-size: 1.125rem;
   right: var(--sorach-right);
   bottom: var(--sorach-bottom);
@@ -255,23 +265,6 @@ html:has(.sorach-shell) {
   overflow: auto;
   overflow-wrap: anywhere;
   transition: box-shadow var(--sorach-theme-duration) cubic-bezier(.4, 0, .2, 1);
-}
-
-.sorach-shell > .consent-banner button {
-  --button-bg: color-mix(in srgb, var(--sorach-fill), black calc(var(--sorach-hover) / 10));
-  --button-hover: var(--button-bg);
-  border-radius: 0.45em;
-  color: var(--sorach-on-fill);
-  font-weight: 600;
-}
-
-.sorach-shell > .consent-banner .decline {
-  --button-bg: color-mix(in srgb, var(--sorach-surface), var(--sorach-border) var(--sorach-hover));
-  color: var(--sorach-ink);
-}
-
-.sorach-shell > .consent-banner button:focus-visible {
-  outline-color: var(--sorach-ink);
 }
 
 [data-sorach-dark="true"] .sorach-shell {
@@ -289,10 +282,6 @@ html:has(.sorach-shell) {
 
 [data-sorach-dark="true"] .sorach-shell > .consent-banner {
   box-shadow: 0 8px 30px rgb(0 0 0 / 45%), inset 0 0 0 1px var(--sorach-border);
-}
-
-.sorach-shell .consent-banner .error {
-  color: var(--sorach-error);
 }
 
 .sorach-main {
@@ -349,7 +338,7 @@ html:has(.sorach-shell) {
 
 .clip-tools .sorach-round,
 .sp[data-actions='overlay'] .clip-button,
-.feed-track:has(> .sp-nav-overlay:not([hidden])) ~ .feed-nav .sorach-round {
+.feed-nav[data-overlay] .sorach-round {
   --round-base: #2d2d30db;
   --round-icon: white;
   --sorach-round-glow: #ffffff0e;

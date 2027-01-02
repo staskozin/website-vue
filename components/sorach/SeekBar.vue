@@ -78,7 +78,7 @@ function finish(event: PointerEvent) {
 <template>
   <!-- Координату считаем по всей ширине кадра. У системного ползунка
        рабочая область короче на ширину бегунка и зависит от браузера. -->
-  <div class="seek" :class="{ dragging: drag }" :style="{ '--progress': progress }"
+  <div class="seek" data-feed-control :class="{ dragging: drag }" :style="{ '--progress': progress }"
     @touchstart.prevent @pointerdown="start" @pointermove="move" @lostpointercapture="finish">
     <input type="range" min="0" :max="duration" step="any" :value="time"
       aria-label="Перемотка" :aria-valuetext="clock(time) + ' из ' + clock(duration)"

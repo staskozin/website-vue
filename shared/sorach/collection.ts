@@ -14,7 +14,7 @@ export type DirectVideoResult =
   | { status: 'list-error' }
   | { status: 'empty'; videos: [] }
   | { status: 'unavailable'; videos: SorachVideo[] }
-  | { status: 'video'; videos: SorachVideo[]; video: SorachVideo; jpeg: boolean }
+  | { status: 'video'; videos: SorachVideo[]; video: SorachVideo; jpeg?: boolean }
 
 export type DirectVideoRequest = {
   pathname: string
@@ -22,10 +22,10 @@ export type DirectVideoRequest = {
   result: DirectVideoResult
 }
 
-export function readCollection(data: unknown): SorachVideo[] {
+function indexCollection(data: unknown) {
   if (!Array.isArray(data)) throw new TypeError('Expected an array of Sorach videos')
 
-  return data.map((row: unknown) => {
+  const rows = data.map((row: unknown) => {
     if (!row || typeof row !== 'object') throw new TypeError('Invalid Sorach video')
     const { file, tags, title, description } = row as Record<string, unknown>
     if (
@@ -42,6 +42,28 @@ export function readCollection(data: unknown): SorachVideo[] {
     }
     return { file, tags, title, description } as SorachVideo
   })
+
+  // Один адрес должен однозначно открывать один файл во всех точках входа.
+  const bySlug = new Map<string, SorachVideo | null>()
+  for (const video of rows) {
+    const slug = videoSlug(video.file)
+    if (!isReservedSlug(slug)) bySlug.set(slug, bySlug.has(slug) ? null : video)
+  }
+  const videos = [...bySlug.values()].filter(video => video !== null)
+  return { videos, bySlug, empty: rows.length === 0 }
+}
+
+export function readCollection(data: unknown) {
+  const { videos, empty } = indexCollection(data)
+  if (!empty && !videos.length) throw new TypeError('No addressable Sorach videos')
+  return videos
+}
+
+export function resolveDirectVideo(data: unknown, slug: string): DirectVideoResult {
+  const { videos, bySlug, empty } = indexCollection(data)
+  if (empty) return { status: 'empty', videos: [] }
+  const video = bySlug.get(slug)
+  return video ? { status: 'video', videos, video } : { status: 'unavailable', videos }
 }
 
 function withoutExtension(path: string) {
@@ -68,25 +90,11 @@ export function coverPath(file: string, format: 'jpg' | 'webp') {
   return withoutExtension(file) + '.' + format
 }
 
-export function findVideo(videos: SorachVideo[], slug: string) {
-  if (isReservedSlug(slug)) return
-  const matches = videos.filter(video => videoSlug(video.file) === slug)
-  if (matches.length === 1) return matches[0]
-}
-
 export function getRandomVideo(
   videos: SorachVideo[], watched: string[], exclude?: string, random = Math.random,
 ) {
   const watchedFiles = new Set(watched)
-  const slugCounts = new Map<string, number>()
-  for (const { file } of videos) {
-    const slug = videoSlug(file)
-    slugCounts.set(slug, (slugCounts.get(slug) ?? 0) + 1)
-  }
-  const available = videos.filter(({ file }) => {
-    const slug = videoSlug(file)
-    return !watchedFiles.has(file) && !isReservedSlug(slug) && slugCounts.get(slug) === 1
-  })
+  const available = videos.filter(video => !watchedFiles.has(video.file))
   const otherVideos = available.filter(video => video.file !== exclude)
   const pool = otherVideos.length ? otherVideos : available
   return pool.length ? pool[Math.floor(random() * pool.length)] : undefined

@@ -1,19 +1,14 @@
 <script setup lang="ts">
 import Logo from './Logo.vue'
 import Icon from './Icon.vue'
-import { catalogLocation } from '../../shared/sorach/catalog'
 import { SORACH_PATH } from '../../shared/sorach/collection'
-import { isPlainLinkClick, useSorachCatalogTransfer } from './catalog-navigation'
+import { useCatalogNavigation } from './catalog-navigation'
 
 type Theme = 'system' | 'light' | 'dark'
 
 defineProps<{ theme: Theme }>()
 const emit = defineEmits<{ theme: [value: Theme]; about: [] }>()
-const router = useRouter()
-const transfer = useSorachCatalogTransfer()
-const catalogTarget = computed(() => transfer.value?.kind === 'viewing'
-  ? transfer.value.origin.location
-  : catalogLocation())
+const { catalogTarget, followCatalog } = useCatalogNavigation()
 
 const themes = [
   { value: 'system', label: 'Системная' },
@@ -33,15 +28,6 @@ function closeMenu(restoreFocus = false) {
 
 function onOutsideClick(event: PointerEvent) {
   if (open.value && !picker.value?.contains(event.target as Node)) closeMenu()
-}
-
-function followCatalog(event: MouseEvent, navigate: (event: MouseEvent) => unknown) {
-  if (transfer.value?.kind === 'viewing' && isPlainLinkClick(event)) {
-    event.preventDefault()
-    router.back()
-  } else {
-    void navigate(event)
-  }
 }
 
 onMounted(() => document.addEventListener('pointerdown', onOutsideClick))
@@ -64,7 +50,7 @@ onBeforeUnmount(() => document.removeEventListener('pointerdown', onOutsideClick
     </nav>
 
     <div ref="picker" class="theme-picker" @keydown.esc.stop="closeMenu(true)">
-      <button ref="trigger" type="button" class="sorach-round" aria-label="Тема оформления"
+      <button ref="trigger" data-feed-menu type="button" class="sorach-round" aria-label="Тема оформления"
         :title="'Тема оформления — ' + themes.find(option => option.value === theme)?.label"
         :aria-controls="menuId" :aria-expanded="open" @click="open = !open">
         <Icon v-for="option in themes" :key="option.value" :name="option.value" :class="option.value" />

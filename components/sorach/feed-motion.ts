@@ -83,7 +83,6 @@ export function createFeedMotion(track: HTMLElement, overlay: HTMLElement) {
     // смену src и play() до конца анимации и не уводим новый ролик за экран.
     const copy = snapshot(track, track.querySelector('video')) as HTMLElement
     copy.style.removeProperty('transform')
-    copy.style.setProperty('--sp-size', getComputedStyle(track).getPropertyValue('--sp-size'))
     overlay.replaceChildren(copy)
     track.style.removeProperty('transform')
     const remaining = 1 - Math.abs(offset) / track.clientHeight

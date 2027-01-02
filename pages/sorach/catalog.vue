@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import Icon from '../../components/sorach/Icon.vue'
 import { useSorachAccess } from '../../components/sorach/access'
-import { isPlainLinkClick, useSorachCatalogTransfer } from '../../components/sorach/catalog-navigation'
+import { useCatalogNavigation } from '../../components/sorach/catalog-navigation'
 import { readVideoFiles } from '../../shared/sorach/browser-state'
 import {
   catalogLocation,
@@ -20,11 +20,8 @@ useHead({ title: 'Каталог Сорача' })
 const route = useRoute()
 const router = useRouter()
 const accepted = useSorachAccess()
-const transfer = useSorachCatalogTransfer()
-let returning = transfer.value?.kind === 'return' && transfer.value.origin.location === route.fullPath
-  ? transfer.value
-  : null
-if (returning) transfer.value = null
+const { openSelection, consumeCatalogReturn } = useCatalogNavigation()
+let returning = consumeCatalogReturn()
 
 const catalog = useTemplateRef('catalog')
 const videos = shallowRef<SorachVideo[]>([])
@@ -72,31 +69,6 @@ async function loadCatalog() {
     void restoreCover()
   } catch {
     if (!controller.signal.aborted) status.value = 'error'
-  }
-}
-
-async function openVideo(event: MouseEvent, video: SorachVideo, position: number) {
-  const historyPosition = router.options.history.state.position
-  if (!isPlainLinkClick(event) || typeof historyPosition !== 'number') return
-  event.preventDefault()
-  const opening = {
-    kind: 'open',
-    origin: {
-      location: route.fullPath,
-      historyPosition,
-      files: visibleVideos.value.map(item => item.file),
-    },
-    collection: videos.value,
-    video,
-    position,
-  } as const
-  transfer.value = opening
-
-  const path = videoPath(video.file)
-  try {
-    await router.push(path)
-  } finally {
-    if (transfer.value === opening && router.currentRoute.value.fullPath !== path) transfer.value = null
   }
 }
 
@@ -177,7 +149,7 @@ onBeforeUnmount(() => {
       <ul v-if="visibleVideos.length" class="catalog-grid" role="list" aria-label="Обложки роликов">
         <li v-for="(video, index) in visibleVideos" :key="video.file" class="catalog-cover">
           <a :href="videoPath(video.file)" :data-file="video.file" class="cover-link"
-            @click="openVideo($event, video, index)">
+            @click="openSelection($event, videos, visibleVideos, index)">
             <picture>
               <source type="image/webp" :srcset="mediaUrl(coverPath(video.file, 'webp'))">
               <img :src="mediaUrl(coverPath(video.file, 'jpg'))" :alt="video.title ? '' : 'Ролик'"

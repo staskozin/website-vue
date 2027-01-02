@@ -1,4 +1,8 @@
+// Если запись запрещена, сохраняем последнее значение до перезагрузки вкладки.
+const unsaved = new Map<string, unknown>()
+
 export function readBrowserValue(key: string): unknown {
+  if (unsaved.has(key)) return unsaved.get(key)
   try {
     const value = localStorage.getItem('sorach:' + key)
     return value === null ? undefined : JSON.parse(value)
@@ -10,8 +14,9 @@ export function readBrowserValue(key: string): unknown {
 export function writeBrowserValue(key: string, value: unknown) {
   try {
     localStorage.setItem('sorach:' + key, JSON.stringify(value))
+    unsaved.delete(key)
   } catch {
-    // В этом сеансе интерфейс работает и при недоступном хранилище.
+    if (typeof window !== 'undefined') unsaved.set(key, value)
   }
 }
 

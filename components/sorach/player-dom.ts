@@ -3,6 +3,13 @@ import { calculatePlayerLayout, type PlayerLayoutInput } from '../../shared/sora
 type Source = Pick<PlayerLayoutInput, 'videoWidth' | 'videoHeight' | 'actionCount'>
 type Layout = NonNullable<ReturnType<typeof calculatePlayerLayout>>
 
+export type NavigationLayout = {
+  size: number
+  right: number
+  center: number | null
+  autoHide: boolean
+}
+
 function applyPlayerLayout(root: HTMLElement, layout: Layout) {
   const { video } = layout
   const variables = {
@@ -14,6 +21,7 @@ function applyPlayerLayout(root: HTMLElement, layout: Layout) {
     'text-w': layout.captionWidth,
     'text-max-h': layout.captionMaxHeight,
     'actions-x': layout.actionsX,
+    size: layout.size,
     inset: layout.pad,
     'seek-height': layout.seekHeight,
     'action-gap': layout.actionGap,
@@ -40,8 +48,9 @@ export function createPlayerLayout(
   caption: HTMLElement,
   actions: HTMLElement,
   readSource: () => Source,
+  setNavigation: (layout: NavigationLayout) => void,
 ) {
-  const feed = root.closest<HTMLElement>('.sorach-feed')
+  let measured = false
 
   function update() {
     const { width, height } = root.getBoundingClientRect()
@@ -63,8 +72,6 @@ export function createPlayerLayout(
     // Ширина подписи определяет её переносы и нужное место под кадром.
     const candidate = calculatePlayerLayout(input)
     if (!candidate) return
-    // Стрелки находятся вне .sp. Общий диаметр нужен до измерения ряда.
-    feed?.style.setProperty('--sp-size', candidate.size + 'px')
     applyPlayerLayout(root, candidate)
     const result = calculatePlayerLayout({
       ...input,
@@ -76,15 +83,14 @@ export function createPlayerLayout(
 
     // Стрелки остаются на месте, пока обложка или видео не дадут реальные
     // пропорции. Временная раскладка на всю область сдвинула бы их внутрь кадра.
-    if (!hasDimensions) return
-    root.classList.toggle('sp-nav-overlay', result.overlayNavCenter !== null)
-    const actionsRight = width - result.actionsX - result.actionsWidth
-    feed?.style.setProperty('--sp-actions-right', actionsRight + 'px')
-    if (result.overlayNavCenter !== null) {
-      feed?.style.setProperty('--sp-nav-center', result.overlayNavCenter + 'px')
-    } else {
-      feed?.style.removeProperty('--sp-nav-center')
-    }
+    if (!hasDimensions && measured) return
+    measured = hasDimensions
+    setNavigation({
+      size: result.size,
+      right: width - result.actionsX - result.actionsWidth,
+      center: hasDimensions ? result.overlayNavCenter : null,
+      autoHide: result.autoHide,
+    })
   }
 
   const observer = new ResizeObserver(update)
@@ -94,11 +100,6 @@ export function createPlayerLayout(
   update()
   return {
     update,
-    destroy() {
-      observer.disconnect()
-      feed?.style.removeProperty('--sp-size')
-      feed?.style.removeProperty('--sp-actions-right')
-      feed?.style.removeProperty('--sp-nav-center')
-    },
+    destroy: () => observer.disconnect(),
   }
 }

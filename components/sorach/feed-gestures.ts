@@ -12,9 +12,9 @@ function ignoresFeedGesture(event: MouseEvent | TouchEvent) {
       return (target as FullscreenVideo).webkitDisplayingFullscreen
     }
 
-    if (!(target instanceof HTMLElement) || target.matches('.clip-play')) return false
-    return (target.matches('.sp-caption') && target.scrollHeight > target.clientHeight)
-      || target.matches('.seek, input')
+    if (!(target instanceof HTMLElement) || target.matches('[data-feed-play]')) return false
+    return (target.matches('[data-feed-scroll]') && target.scrollHeight > target.clientHeight)
+      || target.matches('[data-feed-control], input')
       || (event.type === 'touchstart' && target.matches('button, a[href], select, textarea, [contenteditable]'))
   })
 }
@@ -22,15 +22,15 @@ function ignoresFeedGesture(event: MouseEvent | TouchEvent) {
 function ignoresFeedKey(event: KeyboardEvent) {
   if (
     document.fullscreenElement
-    || document.querySelector<FullscreenVideo>('.sorach-feed video')?.webkitDisplayingFullscreen
-    || document.querySelector('dialog[open], .theme-picker [aria-expanded="true"]')
+    || document.querySelector<FullscreenVideo>('[data-feed] video')?.webkitDisplayingFullscreen
+    || document.querySelector('dialog[open], [data-feed-menu][aria-expanded="true"]')
   ) return true
 
   return event.composedPath().some(target =>
     target instanceof HTMLElement && (
       target.isContentEditable
       || target.matches('input, textarea, select, [role="textbox"], [role="combobox"], [role="listbox"], [role="slider"]')
-      || (target.matches('.sp-caption') && target.scrollHeight > target.clientHeight)
+      || (target.matches('[data-feed-scroll]') && target.scrollHeight > target.clientHeight)
     ),
   )
 }
