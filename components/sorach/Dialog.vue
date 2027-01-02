@@ -30,21 +30,24 @@ watch(() => props.content, (content) => {
 
 <template>
   <dialog ref="dialog" class="sorach-dialog" :aria-labelledby="title ? titleId : undefined"
-    :aria-label="title ? undefined : 'Описание ролика'" @cancel.prevent="emit('close')">
-    <div class="dialog-head">
-      <button type="button" class="sorach-round" autofocus aria-label="Закрыть" @click="emit('close')">
-        <Icon name="close" />
-      </button>
-    </div>
-    <div class="dialog-body">
-      <article v-if="content" class="post">
+    :aria-label="title ? undefined : 'Описание ролика'" @cancel.prevent="emit('close')" @click.self="emit('close')">
+    <article v-if="content" class="post">
+      <div class="dialog-head">
+        <div class="post-meta">
+          <strong>Аноним</strong> <time datetime="2027-01-02T15:45:29">02/01/27 Суб 15:45:29</time> №339566681
+        </div>
+        <button type="button" class="sorach-round" autofocus aria-label="Закрыть" @click="emit('close')">
+          <Icon name="close" />
+        </button>
         <h2 v-if="title" :id="titleId">{{ title }}</h2>
+      </div>
+      <div class="dialog-body">
         <template v-if="content.kind === 'about'">
           <p v-for="paragraph in about" :key="paragraph">{{ paragraph }}</p>
         </template>
         <div v-else class="description"><template v-for="(part, index) in description" :key="index"><a v-if="part.href" :href="part.href" target="_blank" rel="noopener noreferrer">{{ part.text }}</a><template v-else>{{ part.text }}</template></template></div>
-      </article>
-    </div>
+      </div>
+    </article>
   </dialog>
 </template>
 
@@ -58,22 +61,44 @@ watch(() => props.content, (content) => {
   max-width: none;
   max-height: none;
   margin: 0;
-  padding: 0;
+  padding: var(--sorach-top) var(--sorach-right) var(--sorach-bottom) var(--sorach-left);
   border: none;
-  background: var(--sorach-paper);
+  background: transparent;
   color: var(--sorach-ink);
   overflow: hidden;
 }
 
+.sorach-dialog::backdrop {
+  background: rgb(0 0 0 / 50%);
+}
+
 .sorach-dialog[open] {
   display: grid;
+  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+}
+
+.post {
+  --post-padding: clamp(0.75em, 4vw, 1.5em);
+  box-sizing: border-box;
+  display: grid;
   grid-template-rows: auto minmax(0, 1fr);
+  width: 100%;
+  max-width: 43.75em;
+  max-height: 100%;
+  border: 1px solid var(--sorach-border);
+  border-radius: 4px;
+  background: var(--sorach-post);
+  overflow-wrap: anywhere;
+  line-height: 1.55;
 }
 
 .dialog-head {
-  display: flex;
-  justify-content: flex-end;
-  padding: var(--sorach-top) var(--sorach-right) 0.25em;
+  display: grid;
+  grid-template-columns: 1fr auto;
+  align-items: center;
+  column-gap: 0.75em;
+  padding: 0.75em 0.75em 0.625em var(--post-padding);
 }
 
 .dialog-head > button {
@@ -84,21 +109,23 @@ watch(() => props.content, (content) => {
 .dialog-body {
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 0.5em var(--sorach-right) var(--sorach-bottom) var(--sorach-left);
+  padding: 0 var(--post-padding) var(--post-padding);
 }
 
-.post {
-  max-width: 43.75em;
-  margin: 0 auto;
-  padding: clamp(0.75em, 4vw, 1.5em);
-  border: 1px solid var(--sorach-border);
-  background: var(--sorach-post);
-  overflow-wrap: anywhere;
-  line-height: 1.55;
+.post-meta {
+  color: var(--sorach-muted);
+  font-size: clamp(0.8125rem, 3.5vw, 0.875rem);
+  text-wrap: balance;
+}
+
+.post-meta strong {
+  color: var(--sorach-ink);
+  font-weight: 600;
 }
 
 .post h2 {
-  margin: 0 0 0.625em;
+  grid-column: 1 / -1;
+  margin: 0.25em 0 0;
   color: var(--sorach-muted);
   font-size: inherit;
   font-weight: 600;
