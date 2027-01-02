@@ -11,7 +11,6 @@ const titleId = useId()
 const about = [
   'Осенью 2025 года OpenAI выпустила Sora 2. На Дваче тогда появились треды, куда аноны скидывали видосы, сгенерированные в Соре. Я залипал в этих тредах, пока Сору не закрыли.',
   'За это время у меня накопилась целая коллекция видосов. Решил выложить их сюда.',
-  'Листай вниз, чтобы посмотреть следующий случайный видос. Пока не начнёшь новый круг, просмотренные больше не выпадут. А если хочется выбрать самому, загляни в каталог.',
 ]
 
 const title = computed(() => props.content?.kind === 'about' ? 'О Сораче' : props.content?.title)
@@ -130,7 +129,7 @@ watch(() => props.content, (content) => {
 .post h2 {
   grid-column: 1 / -1;
   margin: 0.25em 0 0;
-  color: var(--sorach-muted);
+  color: inherit;
   font-size: inherit;
   font-weight: 600;
 }
@@ -145,9 +144,5 @@ watch(() => props.content, (content) => {
 
 .description {
   white-space: pre-wrap;
-}
-
-.post a {
-  text-decoration: underline;
 }
 </style>
