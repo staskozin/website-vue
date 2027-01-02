@@ -297,7 +297,6 @@ onBeforeUnmount(() => {
   min-width: 0;
   border: 1px solid var(--sorach-hover-border);
   border-radius: 0.5em;
-  background: var(--sorach-hover-surface);
   color: inherit;
   font: inherit;
   cursor: pointer;
@@ -306,13 +305,13 @@ onBeforeUnmount(() => {
 .tag-filters button {
   min-height: 2.4375em;
   /* Разница отступов поднимает строчные буквы на 0.125em. */
-  padding: 0.019em 0.644em 0.269em;
+  padding: 0.019em 0.75em 0.269em;
+  background: transparent;
   overflow-wrap: anywhere;
 }
 
 .tag-filters button[aria-pressed='true'] {
   border-color: var(--sorach-accent);
-  background: var(--sorach-post);
   color: var(--sorach-accent);
 }
 
@@ -427,5 +426,6 @@ onBeforeUnmount(() => {
 .catalog-message button {
   min-height: 2.125em;
   padding: 0.4375em 0.75em;
+  background: var(--sorach-hover-surface);
 }
 </style>
