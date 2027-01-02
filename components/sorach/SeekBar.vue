@@ -95,7 +95,7 @@ function finish(event: PointerEvent) {
   position: absolute;
   inset: auto 0 0;
   height: var(--sp-seek-height, 32px);
-  color: #ff6600;
+  color: var(--sorach-orange);
   cursor: ew-resize;
   touch-action: none;
   user-select: none;
@@ -173,7 +173,7 @@ span {
   translate: -50% 0;
   padding: 0.25em 0.6em;
   border-radius: 0.5em;
-  background: #0c0c0eb3;
+  background: var(--sorach-media-panel);
   color: white;
   font-size: 0.8125rem;
   font-variant-numeric: tabular-nums;

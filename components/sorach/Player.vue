@@ -421,7 +421,7 @@ video,
   width: 4.625rem;
   aspect-ratio: 1;
   border-radius: 50%;
-  background: #0c0c0e99;
+  background: #18181b99;
   pointer-events: none;
 }
 
@@ -472,7 +472,7 @@ video,
   box-sizing: border-box;
   height: 100%;
   padding: 0.0625rem 0.25rem;
-  color: color-mix(in srgb, currentColor, var(--sorach-tag-hover) var(--sorach-hover));
+  color: color-mix(in srgb, currentColor, var(--sorach-accent-hover) var(--sorach-hover));
   text-decoration: none;
   font-weight: 600;
 }
@@ -495,7 +495,7 @@ video,
 
 .sp[data-caption='overlay'] .clip-title,
 .sp[data-caption='overlay'] .clip-tags {
-  --sorach-tag-hover: #ff8b12;
+  --sorach-accent-hover: var(--sorach-orange-light);
   color: white;
 }
 
@@ -523,7 +523,7 @@ video,
   display: inline-block;
   padding: 0.375rem 0.625rem;
   border-radius: 0.5rem;
-  background: #18181be8;
+  background: var(--sorach-media-panel);
   color: white;
 }
 </style>

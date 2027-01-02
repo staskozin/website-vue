@@ -234,7 +234,7 @@ onBeforeUnmount(() => {
 .filter-option input {
   flex: none;
   color: inherit;
-  accent-color: var(--sorach-accent);
+  accent-color: var(--sorach-orange);
   width: var(--checkbox-size);
   height: var(--checkbox-size);
   margin: 0;
@@ -256,7 +256,7 @@ onBeforeUnmount(() => {
 
   .filter-option input:checked {
     border-color: var(--sorach-accent);
-    background: var(--sorach-accent);
+    background: var(--sorach-orange);
   }
 
   .filter-option input:checked + svg {
@@ -265,7 +265,7 @@ onBeforeUnmount(() => {
     left: 0;
     width: var(--checkbox-size);
     height: var(--checkbox-size);
-    color: var(--sorach-on-accent);
+    color: var(--sorach-night);
     pointer-events: none;
   }
 }
@@ -390,8 +390,8 @@ onBeforeUnmount(() => {
   gap: 0.25rem;
   padding: 0.25em 0.5em;
   border-radius: 0.3125rem;
-  background: #202020ed;
-  color: #fff;
+  background: var(--sorach-media-panel);
+  color: white;
   font-size: 0.75rem;
 }
 

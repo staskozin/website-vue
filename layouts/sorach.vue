@@ -91,22 +91,24 @@ useHead({
 @property --sorach-round-glow { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --sorach-muted { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --sorach-border { syntax: "<color>"; inherits: true; initial-value: transparent; }
-@property --sorach-post { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --sorach-accent { syntax: "<color>"; inherits: true; initial-value: transparent; }
-@property --sorach-tag-hover { syntax: "<color>"; inherits: true; initial-value: transparent; }
-@property --sorach-on-accent { syntax: "<color>"; inherits: true; initial-value: transparent; }
+@property --sorach-accent-hover { syntax: "<color>"; inherits: true; initial-value: transparent; }
 @property --sorach-error { syntax: "<color>"; inherits: true; initial-value: transparent; }
 
 /* Доля цвета при наведении меняется независимо от анимации палитры. */
 @property --sorach-hover { syntax: "<percentage>"; inherits: false; initial-value: 0%; }
 
-html:has(.sorach-dialog[open]),
-body:has(.sorach-dialog[open]) {
+html:has(.sorach-dialog[open]) {
   overflow: hidden;
+}
+
+html:has(.sorach-dialog[open][data-page-scrollbar]) {
+  scrollbar-gutter: stable;
 }
 
 /* Safari использует фон документа под нижней панелью браузера. */
 html:has(.sorach-shell) {
+  --sorach-night: #15202b;
   --sorach-paper: #eeeeee;
   --sorach-theme-duration: 0ms;
   --background-color: var(--sorach-paper);
@@ -114,7 +116,7 @@ html:has(.sorach-shell) {
   color-scheme: light;
 
   &[data-sorach-dark="true"] {
-    --sorach-paper: #15202b;
+    --sorach-paper: var(--sorach-night);
     color-scheme: dark;
   }
 }
@@ -126,19 +128,26 @@ html:has(.sorach-shell) {
   --sorach-right: max(var(--sorach-gutter), env(safe-area-inset-right));
   --sorach-bottom: max(var(--sorach-gutter), env(safe-area-inset-bottom));
   --sorach-left: max(var(--sorach-gutter), env(safe-area-inset-left));
-  --sorach-caption-filter: drop-shadow(0 0 1px #000) drop-shadow(0 1px 0 #0008);
+
+  --sorach-orange: #ff6600;
+  --sorach-orange-light: #ff8b12;
   --sorach-ink: #333333;
-  --sorach-surface: #eaeae7;
   --sorach-round-glow: #ffffffa6;
-  --sorach-muted: #636360;
-  --sorach-border: #d8d4cf;
-  --sorach-post: #f1ebe3;
-  --sorach-accent: #ff6600;
-  --sorach-on-accent: #fff;
+  --sorach-accent: var(--sorach-orange);
+  --sorach-accent-hover: #a74300;
   --sorach-error: #a31919;
+  /* В обеих темах это 8%, 18% и 75% цвета текста на фоне страницы.
+     Вложенные color-mix в рамке тега вызывают сбой WebKit на Windows. */
+  --sorach-surface: #dfdfdf;
+  --sorach-border: #cccccc;
+  --sorach-muted: #626262;
   --link-color: var(--sorach-accent);
-  --link-hover-color: #a74300;
-  --sorach-tag-hover: var(--link-hover-color);
+  --link-hover-color: var(--sorach-accent-hover);
+
+  /* Цвета поверх видео и обложек не зависят от темы страницы. */
+  --sorach-media-panel: #18181be8;
+  --sorach-caption-filter: drop-shadow(0 0 1px #000) drop-shadow(0 1px 0 #0008);
+
   /* Шапка и фильтры учитывают ширину, занятую полосой прокрутки. */
   container-type: inline-size;
   box-sizing: border-box;
@@ -191,9 +200,8 @@ html:has(.sorach-shell) {
   }
 
   .sorach-animate-theme {
-    transition-property: --sorach-ink, --sorach-surface, --sorach-muted,
-                         --sorach-border, --sorach-post, --sorach-accent, --sorach-on-accent,
-                         --sorach-error, --sorach-round-glow, --sorach-tag-hover;
+    transition-property: --sorach-ink, --sorach-surface, --sorach-round-glow, --sorach-muted,
+                         --sorach-border, --sorach-accent, --sorach-accent-hover, --sorach-error;
   }
 
   html:has(.sorach-animate-theme),
@@ -231,8 +239,8 @@ html:has(.sorach-shell) {
   border: 0;
   padding: 0.5625rem 0.875rem 0.6875rem;
   border-radius: 0.5rem;
-  background-color: color-mix(in srgb, var(--sorach-accent), black calc(var(--sorach-hover) / 10));
-  color: var(--sorach-on-accent);
+  background-color: color-mix(in srgb, var(--sorach-orange), var(--sorach-orange-light) var(--sorach-hover));
+  color: var(--sorach-night);
   font-weight: 600;
 }
 
@@ -242,19 +250,17 @@ html:has(.sorach-shell) {
 
 [data-sorach-dark="true"] .sorach-shell {
   --sorach-ink: #cccccc;
-  --sorach-surface: #393939;
   --sorach-round-glow: #ffffff0e;
-  --sorach-muted: #bcbcbc;
-  --sorach-border: #534c53;
-  --sorach-post: #222638;
-  --sorach-accent: #c3672a;
-  --sorach-tag-hover: #ff8b12;
-  --sorach-on-accent: #e6e6e6;
+  --sorach-accent: var(--sorach-orange-light);
+  --sorach-accent-hover: #ffad66;
   --sorach-error: #ffad9a;
+  --sorach-surface: #242e38;
+  --sorach-border: #363f48;
+  --sorach-muted: #9ea1a4;
 }
 
 [data-sorach-dark="true"] .sorach-shell > .consent-banner {
-  box-shadow: 0 8px 30px rgb(0 0 0 / 45%), inset 0 0 0 1px rgb(255 255 255 / 32%);
+  box-shadow: 0 8px 30px rgb(0 0 0 / 45%), inset 0 0 0 1px var(--sorach-border);
 }
 
 .sorach-shell .consent-banner .error {

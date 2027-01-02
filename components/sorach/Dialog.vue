@@ -20,10 +20,14 @@ const description = computed(() =>
 )
 
 watch(() => props.content, (content) => {
-  if (content) {
-    if (!dialog.value?.open) dialog.value?.showModal()
-  } else {
-    dialog.value?.close()
+  const element = dialog.value
+  if (!element) return
+  if (!content) {
+    element.close()
+  } else if (!element.open) {
+    // До блокировки проверяем, занимала ли полоса прокрутки место на странице.
+    element.toggleAttribute('data-page-scrollbar', window.innerWidth > document.documentElement.clientWidth)
+    element.showModal()
   }
 }, { flush: 'post' })
 </script>
@@ -88,7 +92,7 @@ watch(() => props.content, (content) => {
   max-height: 100%;
   border: 1px solid var(--sorach-border);
   border-radius: 4px;
-  background: var(--sorach-post);
+  background: var(--sorach-paper);
   overflow-wrap: anywhere;
   line-height: 1.55;
 }

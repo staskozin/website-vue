@@ -103,7 +103,7 @@ onBeforeUnmount(() => {
   min-width: 0;
   width: 6rem;
   margin: 0 1em 0 0.5em;
-  accent-color: #ff6600;
+  accent-color: var(--sorach-orange);
   cursor: pointer;
   opacity: 0;
 }
