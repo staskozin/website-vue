@@ -80,7 +80,9 @@ const result = opening ? undefined : (await useAsyncData<DirectVideoResult | { s
 const initialVideo = opening?.video ?? (result?.status === 'video' ? result.video : null)
 const siteTitle = 'Сорач'
 const unavailableTitle = 'Ролик недоступен'
-const previewTitle = initialVideo?.title || (result?.status === 'unavailable' ? unavailableTitle : siteTitle)
+const previewTitle = initialVideo?.title
+  ? `${siteTitle} — ${initialVideo.title}`
+  : result?.status === 'unavailable' ? unavailableTitle : siteTitle
 const previewPath = initialVideo ? videoPath(initialVideo.file) : initialSlug ? route.path : SORACH_PATH
 const previewImage = result?.status === 'video' && result.jpeg
   ? mediaUrl(coverPath(result.video.file, 'jpg'))

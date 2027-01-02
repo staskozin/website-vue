@@ -102,6 +102,8 @@ test('Сорач', { timeout: 120_000 }, async t => {
       await page.goto('/sorach/b')
       await page.locator('.disclaimer').waitFor()
       assert.equal(await page.locator('video, .feed-preview, .cover-link').count(), 0)
+      assert.equal(await page.locator('meta[property="og:title"]').getAttribute('content'), 'Сорач — b')
+      assert.equal(await page.locator('meta[name="twitter:title"]').getAttribute('content'), 'Сорач — b')
       assert.match(await page.locator('meta[property="og:image"]').getAttribute('content'), /\/b\.jpg$/)
       await page.locator('.disclaimer button').click()
       await page.locator('.decline').click()
